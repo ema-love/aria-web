@@ -351,6 +351,30 @@
       detailBox.appendChild(section('Where it can lead', bulletList(field.directions)));
     }
 
+    // Explore answers what is out there. Where a path leads into this field,
+    // the answer to "so how do I get good at it" belongs here rather than
+    // behind a search in another section.
+    if (data.learn && data.learn.length) {
+      var learn = el('div', 'field__cards');
+
+      data.learn.forEach(function (path) {
+        var card = el('button', 'field__card');
+        card.type = 'button';
+        card.style.textAlign = 'left';
+        card.appendChild(el('p', 'field__card-title', path.name));
+        card.appendChild(el('p', 'field__card-body', path.tagline));
+        card.appendChild(
+          el('p', 'field__card-body', path.modules + ' modules · ' + path.topics + ' topics')
+        );
+        card.addEventListener('click', function () {
+          window.location.hash = '#/learn/' + path.id;
+        });
+        learn.appendChild(card);
+      });
+
+      detailBox.appendChild(section('Where you would start learning it', learn));
+    }
+
     if (data.related && data.related.length) {
       var row = el('div', 'chip-row');
       data.related.forEach(function (near) { row.appendChild(chip(near)); });

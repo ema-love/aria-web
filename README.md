@@ -69,7 +69,8 @@ aria-web/
 │   ├── onboarding.css    Onboarding layout
 │   ├── app.css           Application shell — rail, top bar, views
 │   ├── chat.css          The thread, the messages and the composer
-│   └── explore.css       The map, and one field close up
+│   ├── explore.css       The map, and one field close up
+│   └── learn.css         The library, one path, and one topic with a lesson
 │
 ├── js/
 │   ├── session.js        API client shared by every page
@@ -80,6 +81,7 @@ aria-web/
 │   ├── chat.js           The conversation: streaming, history, failures
 │   ├── memory.js         The memory panel in Settings
 │   ├── explore.js        The map, and one field close up
+│   ├── learn.js          The library, paths, topics and lessons
 │   └── markdown.js       A small Markdown subset, rendered as DOM
 │
 ├── server/
@@ -92,18 +94,22 @@ aria-web/
 │   ├── memory.js         What she keeps beyond one conversation
 │   ├── fields.js         The map of technology, assembled and checked at boot
 │   ├── explore.js        Stances, visits and what they suggest
-│   ├── content/          The field catalogue, eight files by area
+│   ├── paths.js          The curriculum, assembled and checked at boot
+│   ├── learning.js       Where one person is inside it
+│   ├── content/          The field catalogue and the curriculum
 │   ├── ai/
 │   │   ├── aria.js       The model call: streaming, timeouts, failure mapping
 │   │   ├── instructions.js  Who Aria is
 │   │   ├── context.js    What she is told before she answers
+│   │   ├── tutor.js      What she is told before she teaches
 │   │   └── extract.js    Noticing what is worth remembering
 │   ├── routes/
 │   │   ├── auth.js       signup, signin, signout, me
 │   │   ├── profile.js    profile, account, complete onboarding
 │   │   ├── chat.js       conversations and messages
 │   │   ├── memory.js     viewing, correcting and forgetting
-│   │   └── explore.js    the map, search, one field, and taking a view
+│   │   ├── explore.js    the map, search, one field, and taking a view
+│   │   └── learn.js      the library, paths, topics, progress and lessons
 │   └── middleware/
 │       └── requireAuth.js
 │
@@ -145,12 +151,22 @@ name somebody else's.
 | `GET /api/explore/search?q=` | Search across every field. |
 | `GET /api/fields/:id` | One field in full. Opening it counts as a visit. |
 | `PUT /api/fields/:id/stance` | Interested, exploring, not for me — or `null` to clear. |
+| `GET /api/learn` | The library, what is underway, what is worth starting, and where you left off. |
+| `GET /api/learn/resume` | One line for Home, and where Continue goes. |
+| `GET /api/learn/search?q=` | Search the curriculum. |
+| `GET /api/learn/paths/:path` | One path, your progress in it, and where Aria suggests you begin. |
+| `POST /api/learn/paths/:path/start` | Begin it. Idempotent. |
+| `DELETE /api/learn/paths/:path` | Leave it, and forget the work in it. |
+| `GET /api/learn/paths/:path/topics/:topic` | One topic and the lesson so far. |
+| `PUT /api/learn/paths/:path/topics/:topic` | Worked through or not, and how solid it felt. |
+| `POST /api/learn/paths/:path/topics/:topic/ask` | Ask Aria inside the lesson. Streams back as server-sent events. |
+| `DELETE /api/learn/paths/:path/topics/:topic/lesson` | Start that lesson over. |
 
 ---
 
 ## Database
 
-Three tables in one SQLite file, with WAL and foreign keys on.
+One SQLite file, with WAL and foreign keys on.
 
 - **users** — `id`, `name`, `email`, `password_hash`, `onboarding_completed`,
   `created_at`, `updated_at`. Emails are stored lowercased, so a plain `UNIQUE`
@@ -176,6 +192,11 @@ Three tables in one SQLite file, with WAL and foreign keys on.
   person, so learning the same thing twice updates one row instead of making a
   second. `active` is a soft delete: forgetting something should be
   recoverable by the person who asked for it.
+- **path_enrolments**, **topic_progress** and **lesson_turns** — the learning
+  side. The curriculum itself is code, not data: which paths, modules and
+  topics exist is identical for everybody and lives in the content files. What
+  is stored is only what is true of one person — that they started something,
+  where they are in it, how solid they said it felt, and the lesson they had.
 
 ---
 
@@ -328,7 +349,65 @@ somebody back the box they ticked is not a discovery. A field marked "not for
 me" is dimmed on the map rather than hidden, because people change their minds.
 
 **Ask Aria about this** carries the field into a new conversation, so she is
-not asked cold.
+not asked cold. Where a learning path leads into a field, the field page says
+where you would start learning it.
+
+---
+
+## Learn
+
+Eight paths, thirty-three modules, ninety-eight topics. `Path → Module →
+Topic`, and each topic offers *Explain it*, *Show me an example*, *Quiz me*,
+*Give me a challenge* and *Build something with it* — plus the one that matters
+most, *I don't follow*.
+
+**The curriculum is written, not generated.** Which topics exist, in what
+order, and what each one is about live in `server/content/paths-*.js` and are
+identical for everybody. Aria supplies the teaching on top: the explanation
+pitched at this person, the example, the question, the second attempt when the
+first one did not land.
+
+That division is deliberate, for two reasons. A syllabus a model invents on the
+spot is different every time and cannot be returned to — and returning to it is
+the entire point of a path. And every topic carries a real explanation of its
+own, so a topic still teaches when there is no model configured at all. The
+boot check refuses to start if any topic is missing one.
+
+**Where you start depends on what you have done.** Modules are graded *ground*,
+*core* or *deeper*, and somebody who says they know a few things is offered a
+later starting point than somebody starting from nothing. It is offered, never
+imposed: the earlier modules stay exactly where they were, each saying what the
+skip assumes — "You can skip this if you have written JavaScript before". Their
+answer is recorded, so progress is measured against what they took on rather
+than against the whole path. Finishing a topic earlier than their starting
+point moves the start back: they decided not to skip it after all.
+
+**Adaptive means a different approach, not the same words again.** Pressing *I
+don't follow* sends Aria the lesson so far along with an instruction not to
+reword what she already said, and a list of genuinely different approaches to
+pick from — an analogy from outside computing, the prerequisite idea they are
+probably missing, something small to try and watch happen, or a question back
+to find out where it came apart. She can see what she has already tried.
+
+**Finishing is not understanding.** The tick records that somebody worked
+through a topic. Confidence — shaky, getting there, solid — is a separate
+column, it is their own word, and nothing in the app infers it on their behalf.
+The interface says so out loud: *your word, not a score*.
+
+**Stop, come back, carry on.** Every lesson is kept per topic, so returning to
+a topic returns you to that lesson. Home and Learn both say where you stopped —
+"Last time we stopped after Functions as values." — and offer Continue, which
+lands on the next unfinished topic. That sentence is written by the server from
+the stored position: the same state always produces the same words, because it
+is Aria reading back where you stopped rather than guessing at it.
+
+**Suggestions carry their reason**, in the same way Explore's do — drawn from
+the profile, from fields already saved or read, and from what Aria has picked
+up in conversation. When several paths would honestly give the same reason, the
+later ones fall back to the next-best one they have rather than saying the same
+sentence four times.
+
+---
 
 ## Design system
 
@@ -395,12 +474,21 @@ typed is lost, whether the answer is a field error or a new account.
 - Explore: thirty-four fields of technology, searchable, connected to each
   other, with somewhere to stand on each and a route straight into a
   conversation about any of them.
+- Learn: eight structured paths built from ninety-eight written topics, started
+  at a point that depends on your experience, taught by Aria in whichever way
+  makes them land, and resumable — stop mid-path, close the tab, sign back in
+  tomorrow and Home tells you where you stopped.
 
 ## What does not work yet
 
-The Explore map, learning paths, progress and the build workspace are not
-implemented. Nowhere in the interface pretends otherwise — each of those areas
-shows an honest empty state describing what will live there.
+Build, Progress and Projects are not implemented. Nowhere in the interface
+pretends otherwise — each of those areas shows an honest empty state describing
+what will live there, and none of it uses the word "soon".
+
+Learn's *Build something with it* is a conversation, not a workspace: Aria
+proposes something worth building and the first steps, and says plainly that
+she cannot create files or run anything yet rather than producing output as
+though she had.
 
 Aria carries what she has noticed about you between conversations, but not the
 transcripts themselves: she can know you are learning Python without being able

@@ -331,56 +331,14 @@
    * ------------------------------------------------------------------ */
 
   /**
-   * Reads the reply as it is written.
+   * Sends a message and paints the reply as it is written.
    *
-   * Re-rendering the Markdown on every frame rather than every token keeps a
-   * fast stream from turning into a parse loop, and means code that arrives in
-   * pieces still looks like code on the way in.
+   * The stream itself is read by the shared reader in session.js — Learn
+   * receives Aria the same way, and the parsing has no business existing
+   * twice. Painting is throttled to a frame rather than a token: re-rendering
+   * the Markdown on every chunk turns a fast stream into a parse loop, and
+   * per-frame means code arriving in pieces still looks like code on the way in.
    */
-  function receive(response, onDelta, onEvent) {
-    var reader = response.body.getReader();
-    var decoder = new TextDecoder();
-    var buffer = '';
-
-    function pump() {
-      return reader.read().then(function (result) {
-        if (result.done) return;
-
-        buffer += decoder.decode(result.value, { stream: true });
-
-        var split;
-        while ((split = buffer.indexOf('\n\n')) !== -1) {
-          var block = buffer.slice(0, split);
-          buffer = buffer.slice(split + 2);
-
-          var name = 'message';
-          var payload = '';
-
-          block.split('\n').forEach(function (line) {
-            if (line.indexOf('event:') === 0) name = line.slice(6).trim();
-            else if (line.indexOf('data:') === 0) payload += line.slice(5).trim();
-          });
-
-          if (!payload) continue;
-
-          var parsed;
-          try {
-            parsed = JSON.parse(payload);
-          } catch {
-            continue;
-          }
-
-          if (name === 'delta') onDelta(parsed.text);
-          else onEvent(name, parsed);
-        }
-
-        return pump();
-      });
-    }
-
-    return pump();
-  }
-
   function send() {
     if (state.sending || !state.ready) return;
 
@@ -427,11 +385,11 @@
       keepUp(true);
 
       var answer = '';
-      var painting = false;
+      var frame = 0;
       var started = false;
 
       function paint() {
-        painting = false;
+        frame = 0;
         body.textContent = '';
         body.appendChild(markdown.render(answer));
         var caret = el('span', 'msg__cursor');
@@ -447,10 +405,17 @@
           body.textContent = '';
         }
         answer += text;
-        if (!painting) {
-          painting = true;
-          requestAnimationFrame(paint);
-        }
+        if (!frame) frame = requestAnimationFrame(paint);
+      }
+
+      /**
+       * Calls off a queued paint. A short reply can arrive and finish inside
+       * one frame, and a paint still pending when it does would repaint the
+       * finished answer with the streaming caret back on the end.
+       */
+      function settle() {
+        if (frame) cancelAnimationFrame(frame);
+        frame = 0;
       }
 
       function finish() {
@@ -475,7 +440,7 @@
               });
           }
 
-          return receive(response, onDelta, function (name, data) {
+          return window.Aria.receive(response, onDelta, function (name, data) {
             if (name === 'start' && data.title && state.current) {
               state.current.title = data.title;
               var row = state.conversations.filter(function (c) {
@@ -489,6 +454,7 @@
             }
 
             if (name === 'done') {
+              settle();
               answer = data.message.content;
               body.textContent = '';
               body.appendChild(markdown.render(answer));
@@ -497,6 +463,7 @@
             }
 
             if (name === 'error') {
+              settle();
               if (data.partial) {
                 // She got partway and it was saved, so it stays on the thread.
                 body.textContent = '';
@@ -518,6 +485,7 @@
           });
         })
         .catch(function (error) {
+          settle();
           bubble.remove();
           mineNode.remove();
           state.messages.pop();

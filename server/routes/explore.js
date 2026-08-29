@@ -15,6 +15,7 @@
 const express = require('express');
 
 const fields = require('../fields');
+const paths = require('../paths');
 const explore = require('../explore');
 const users = require('../users');
 const { requireAuth } = require('../middleware/requireAuth');
@@ -51,7 +52,11 @@ router.get('/fields/:id', requireAuth, (req, res) => {
     field: Object.assign({}, detail, { stance: stances[detail.id] || null }),
     related: detail.related.map((near) =>
       Object.assign({}, near, { stance: stances[near.id] || null })
-    )
+    ),
+    // Explore answers "what is out there". Where a path leads into this field,
+    // the answer to "how do I get good at it" is one click away rather than a
+    // separate search.
+    learn: paths.forField(req.params.id)
   });
 });
 

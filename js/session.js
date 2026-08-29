@@ -103,6 +103,97 @@ window.Aria = (function () {
     }
   };
 
+  /**
+   * Reads a server-sent event stream to the end.
+   *
+   * Aria answers in two places now — a conversation and a lesson — and both
+   * arrive the same way: `delta` events carrying text as she writes it, and
+   * named events around them. The parsing is identical, so it lives here
+   * rather than twice.
+   *
+   * onDelta gets each piece of text. onEvent gets everything else, by name.
+   */
+  function receive(response, onDelta, onEvent) {
+    var reader = response.body.getReader();
+    var decoder = new TextDecoder();
+    var buffer = '';
+
+    function pump() {
+      return reader.read().then(function (result) {
+        if (result.done) return;
+
+        buffer += decoder.decode(result.value, { stream: true });
+
+        var split;
+        while ((split = buffer.indexOf('\n\n')) !== -1) {
+          var block = buffer.slice(0, split);
+          buffer = buffer.slice(split + 2);
+
+          var name = 'message';
+          var payload = '';
+
+          block.split('\n').forEach(function (line) {
+            if (line.indexOf('event:') === 0) name = line.slice(6).trim();
+            else if (line.indexOf('data:') === 0) payload += line.slice(5).trim();
+          });
+
+          if (!payload) continue;
+
+          var parsed;
+          try {
+            parsed = JSON.parse(payload);
+          } catch {
+            continue;
+          }
+
+          if (name === 'delta') onDelta(parsed.text);
+          else onEvent(name, parsed);
+        }
+
+        return pump();
+      });
+    }
+
+    return pump();
+  }
+
+  /**
+   * Opens a streaming POST and hands the response back.
+   *
+   * A non-2xx never streams — it is an ordinary JSON refusal — so it is turned
+   * into the same rejected promise shape everything else here produces.
+   */
+  function stream(path, body) {
+    return fetch(path, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+      body: JSON.stringify(body)
+    }).then(
+      function (response) {
+        if (response.ok) return response;
+
+        if (response.status === 401 && endsSession(path)) sessionEnded();
+
+        return response
+          .json()
+          .catch(function () {
+            return null;
+          })
+          .then(function (data) {
+            throw ApiError(
+              (data && data.error) || 'Aria couldn’t take that.',
+              response.status,
+              data && data.errors
+            );
+          });
+      },
+      function () {
+        throw ApiError(OFFLINE, 0, {});
+      }
+    );
+  }
+
   /** Where a signed-in person belongs, given what Aria knows about them. */
   function homeFor(user) {
     return user && user.onboarding_completed
@@ -163,6 +254,8 @@ window.Aria = (function () {
 
   return {
     api: api,
+    receive: receive,
+    stream: stream,
     homeFor: homeFor,
     signOut: signOut,
     watchSession: watchSession,

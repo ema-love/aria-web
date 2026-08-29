@@ -25,7 +25,13 @@ window.AriaMarkdown = (function () {
   // Code first, so asterisks inside a span are left alone.
   var INLINE = /(`[^`\n]+`)|(\*\*(?:[^*\n]|\*(?!\*))+\*\*)|(\*[^*\n]+\*)/g;
 
-  /** Inline emphasis and code, appended into `parent` as real nodes. */
+  /**
+   * Inline emphasis and code, appended into `parent` as real nodes.
+   *
+   * Published below as renderInline, because prose that is one line rather
+   * than a document — a lesson topic, a check question — still says
+   * `list.map` in backticks and should still say it in code.
+   */
   function inline(parent, text) {
     var at = 0;
     var match;
@@ -161,5 +167,12 @@ window.AriaMarkdown = (function () {
     return fragment;
   }
 
-  return { render: render };
+  /** The same inline pass, as a fragment, with no block structure around it. */
+  function renderInline(text) {
+    var fragment = document.createDocumentFragment();
+    inline(fragment, String(text == null ? '' : text));
+    return fragment;
+  }
+
+  return { render: render, renderInline: renderInline };
 })();

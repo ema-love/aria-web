@@ -148,6 +148,73 @@ CREATE TABLE IF NOT EXISTS field_visits (
 CREATE INDEX IF NOT EXISTS idx_field_visits_recent
   ON field_visits (user_id, last_seen_at DESC);
 
+/*
+ * Learning.
+ *
+ * The curriculum itself is code, not data: paths, modules and topics live in
+ * the content files and are identical for everyone. What is stored here is
+ * only what is true of one person — that they started something, where they
+ * are in it, and what they said about how solidly it landed.
+ *
+ * start_topic_id is what turns a suggestion into a plan. Somebody who says
+ * they know a few things is offered a later starting point, and progress is
+ * then measured against what they actually took on rather than against the
+ * whole path. Completing an earlier topic moves the start back: they decided
+ * not to skip it after all, so it counts.
+ */
+CREATE TABLE IF NOT EXISTS path_enrolments (
+  user_id          INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  path_id          TEXT    NOT NULL,
+  start_topic_id   TEXT    NOT NULL,
+  current_topic_id TEXT,
+  started_at       TEXT    NOT NULL,
+  updated_at       TEXT    NOT NULL,
+  PRIMARY KEY (user_id, path_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_enrolments_recent
+  ON path_enrolments (user_id, updated_at DESC);
+
+/*
+ * Confidence is what the person said, not what Aria measured. Finishing a
+ * topic and understanding it are different claims, and only one of them is
+ * ours to make.
+ */
+CREATE TABLE IF NOT EXISTS topic_progress (
+  user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  path_id      TEXT    NOT NULL,
+  topic_id     TEXT    NOT NULL,
+  done         INTEGER NOT NULL DEFAULT 0,
+  confidence   TEXT    CHECK (confidence IN ('shaky', 'getting-there', 'solid')),
+  opened_at    TEXT    NOT NULL,
+  updated_at   TEXT    NOT NULL,
+  completed_at TEXT,
+  PRIMARY KEY (user_id, path_id, topic_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_topic_progress_path
+  ON topic_progress (user_id, path_id);
+
+/*
+ * The lesson itself. Kept per topic rather than in one long thread, so
+ * returning to a topic returns you to that lesson and nothing else — and so
+ * that Aria can see she has already explained this once and is being asked
+ * for a different approach rather than a rewording.
+ */
+CREATE TABLE IF NOT EXISTS lesson_turns (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  path_id    TEXT    NOT NULL,
+  topic_id   TEXT    NOT NULL,
+  role       TEXT    NOT NULL CHECK (role IN ('user', 'assistant')),
+  kind       TEXT    NOT NULL,
+  content    TEXT    NOT NULL,
+  created_at TEXT    NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_lesson_turns
+  ON lesson_turns (user_id, path_id, topic_id, id);
+
 CREATE TABLE IF NOT EXISTS sessions (
   sid        TEXT    PRIMARY KEY,
   expires_at INTEGER NOT NULL,

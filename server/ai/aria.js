@@ -84,8 +84,13 @@ function describeFailure(status, body) {
  *
  * Two clocks: one that gives up if nothing has arrived for a while, and a hard
  * ceiling so a stream that never ends cannot hold a connection open forever.
+ *
+ * Callers either hand over a conversation and let context.build assemble it,
+ * or pass `messages` already assembled. A lesson is not a chat thread — it has
+ * a curriculum behind it and a different set of instructions — so it builds
+ * its own and passes it in.
  */
-async function* stream({ user, profile, history, memories, signal }) {
+async function* stream({ user, profile, history, memories, messages, signal }) {
   const { key, model: name, baseUrl } = config();
 
   if (!key) {
@@ -122,7 +127,7 @@ async function* stream({ user, profile, history, memories, signal }) {
         body: JSON.stringify({
           model: name,
           stream: true,
-          messages: build({ user, profile, history, memories })
+          messages: messages || build({ user, profile, history, memories })
         })
       });
     } catch (error) {
