@@ -1,0 +1,467 @@
+/* ==========================================================================
+   Aria — public site
+   Landing page and the two account screens.
+   ========================================================================== */
+
+body {
+  background: var(--cream);
+  color: var(--ink-soft);
+  font-family: var(--font-text);
+  font-size: var(--fs-body);
+  letter-spacing: var(--ls-body);
+}
+
+/* --------------------------------------------------------------------------
+   Site header
+   -------------------------------------------------------------------------- */
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--cream);
+  border-bottom: 1px solid transparent;
+  transition: border-color var(--t-base) var(--ease),
+              background var(--t-base) var(--ease);
+}
+
+/* Once the page scrolls, the header earns a hairline. */
+.site-header.is-stuck {
+  border-bottom-color: var(--line-soft);
+  background: rgba(241, 237, 227, 0.88);
+  backdrop-filter: saturate(1.4) blur(12px);
+}
+
+.site-header__inner {
+  display: flex;
+  align-items: center;
+  gap: clamp(1.5rem, 0.5rem + 2vw, 2.5rem);
+  min-height: var(--header-h);
+  padding-inline: clamp(1.25rem, 0.6rem + 1.4vw, 2rem);
+}
+
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: 1.875rem;
+  margin-right: auto;
+}
+
+.site-nav__link {
+  position: relative;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--ink);
+  padding-block: 0.35rem;
+  transition: color var(--t-fast) var(--ease);
+}
+
+.site-nav__link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--lime-deep);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--t-base) var(--ease);
+}
+
+.site-nav__link:hover::after { transform: scaleX(1); }
+
+.site-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+/* Minimal header used by the account screens. */
+.site-header--minimal .site-header__inner {
+  justify-content: space-between;
+}
+
+.site-header--minimal .site-header__back {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--ink);
+  transition: opacity var(--t-fast) var(--ease);
+}
+
+.site-header--minimal .site-header__back:hover { opacity: 0.62; }
+
+/* --------------------------------------------------------------------------
+   Hero
+   -------------------------------------------------------------------------- */
+
+.hero {
+  padding-block: clamp(2.5rem, 1rem + 4vw, 4.5rem) clamp(3.5rem, 1rem + 7vw, 6.5rem);
+}
+
+.hero__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.34fr) minmax(0, 1fr);
+  gap: clamp(2.5rem, 1rem + 2.5vw, 3.5rem);
+  align-items: center;
+}
+
+.hero__title {
+  margin-top: var(--s-5);
+  /* Sized in em so the measure holds at every step of the fluid type
+     scale, and the headline breaks the way the design intends. */
+  max-width: 10.8em;
+}
+
+.hero__lead {
+  margin-top: var(--s-6);
+  /* The grid column already sets the measure here — a second cap would
+     only make the paragraph narrower than the headline above it. */
+  max-width: none;
+}
+
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: var(--s-8);
+}
+
+/* ---- The demonstration card ---------------------------------------------
+   The landing page shows Aria rather than describing her. This is a real
+   sentence a real person might arrive with, and Aria's honest first move. */
+
+.hero__demo {
+  position: relative;
+}
+
+.demo-card {
+  position: relative;
+  z-index: 1;
+  padding: clamp(1.5rem, 1rem + 1.4vw, 2rem);
+  background: var(--surface-raised);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-lg);
+}
+
+.demo-card__quote {
+  margin-top: var(--s-5);
+  font-family: var(--font-display);
+  font-size: clamp(1.0625rem, 0.85rem + 0.7vw, 1.3125rem);
+  font-weight: 600;
+  line-height: 1.32;
+  letter-spacing: -0.018em;
+  color: var(--ink);
+}
+
+.demo-card__rule {
+  margin-top: var(--s-6);
+  border-top: 1px solid var(--line-soft);
+}
+
+.demo-card__reply {
+  margin-top: var(--s-5);
+  font-size: var(--fs-sm);
+  color: var(--ink-soft);
+}
+
+.demo-card__signal {
+  margin-top: var(--s-5);
+}
+
+.demo-card__note {
+  position: absolute;
+  z-index: 2;
+  top: -1.4rem;
+  right: -0.75rem;
+  max-width: 12rem;
+}
+
+/* --------------------------------------------------------------------------
+   Chapters — Explore / Learn / Build
+   -------------------------------------------------------------------------- */
+
+.chapters {
+  padding-block: var(--section-y);
+  display: grid;
+  gap: clamp(3.5rem, 1rem + 7vw, 6.5rem);
+}
+
+.chapter {
+  display: grid;
+  grid-template-columns: minmax(0, 0.75fr) minmax(0, 1fr);
+  gap: clamp(2rem, 1rem + 3vw, 3.5rem);
+  align-items: center;
+}
+
+/* Even chapters put the copy first and the tile second. */
+.chapter--reverse .chapter__tile { order: 2; }
+
+.chapter__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+}
+
+.chapter__body .prose { max-width: 58ch; }
+
+/* ---- The pillar tile ---------------------------------------------------- */
+
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: clamp(17rem, 10rem + 18vw, 19.5rem);
+  padding: clamp(1.5rem, 1rem + 1.2vw, 1.75rem);
+  border-radius: var(--r-2xl);
+  color: var(--ink);
+  overflow: hidden;
+  transition: transform var(--t-base) var(--ease);
+}
+
+.tile:hover { transform: translateY(-4px); }
+
+.tile--explore { background: var(--lime); }
+.tile--learn   { background: var(--mint); }
+.tile--build   { background: var(--coral); }
+
+.tile__index {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.tile__foot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.tile__word {
+  font-family: var(--font-display);
+  font-size: var(--fs-display);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.038em;
+}
+
+.tile__cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+
+.tile__cue svg { flex: none; }
+
+.tile:hover .tile__cue svg { transform: translate(2px, -2px); }
+
+.tile__cue svg { transition: transform var(--t-base) var(--ease); }
+
+/* --------------------------------------------------------------------------
+   Voice — three specimens of how Aria actually talks
+   -------------------------------------------------------------------------- */
+
+.voice {
+  padding-block: 0 var(--section-y);
+}
+
+.voice__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  max-width: 40ch;
+}
+
+.voice__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: var(--s-4);
+  margin-top: var(--s-10);
+}
+
+.specimen {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--s-6);
+  min-height: 10.5rem;
+  padding: var(--s-6);
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-xl);
+  border-top: 3px solid var(--accent, var(--blue));
+}
+
+.specimen--explore { --accent: var(--lime-deep); }
+.specimen--learn   { --accent: var(--mint-deep); }
+.specimen--build   { --accent: var(--coral); }
+
+.specimen__prompt {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink-muted);
+}
+
+.specimen__reply {
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.016em;
+  color: var(--ink);
+}
+
+/* --------------------------------------------------------------------------
+   Closing call to action
+   -------------------------------------------------------------------------- */
+
+.closer {
+  background: var(--ink);
+  color: var(--ink-invert);
+  padding-block: clamp(3.5rem, 1rem + 7vw, 6rem);
+}
+
+.closer__title {
+  margin-top: var(--s-6);
+  font-family: var(--font-display);
+  font-size: clamp(1.875rem, 1.05rem + 2.6vw, 2.875rem);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.038em;
+  color: var(--ink-invert);
+  max-width: 13.8em;
+}
+
+.closer__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: var(--s-8);
+}
+
+/* --------------------------------------------------------------------------
+   Footer
+   -------------------------------------------------------------------------- */
+
+.site-footer {
+  padding-block: var(--s-8);
+  text-align: center;
+}
+
+.site-footer__text {
+  font-size: var(--fs-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+/* --------------------------------------------------------------------------
+   Account screens
+   -------------------------------------------------------------------------- */
+
+.auth {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(2.5rem, 1rem + 5vw, 5rem);
+  align-items: center;
+  padding-block: clamp(2.5rem, 1rem + 5vw, 5rem);
+  min-height: calc(100vh - var(--header-h));
+}
+
+.auth__pitch {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-6);
+}
+
+.auth__wordstack {
+  font-family: var(--font-display);
+  font-size: var(--fs-display);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.auth__panel {
+  width: min(100%, 29.5rem);
+  justify-self: end;
+  padding: clamp(1.75rem, 1rem + 2vw, 2.5rem);
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-md);
+}
+
+.auth__title {
+  font-family: var(--font-display);
+  font-size: clamp(1.625rem, 1.1rem + 1.6vw, 2rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+
+.auth__sub {
+  margin-top: 0.5rem;
+  font-size: var(--fs-sm);
+  color: var(--ink-muted);
+}
+
+.auth__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-6);
+  margin-top: var(--s-6);
+}
+
+.auth__submit { margin-top: var(--s-2); }
+
+.auth__alt {
+  margin-top: var(--s-5);
+  text-align: center;
+  font-size: var(--fs-sm);
+  color: var(--ink-muted);
+}
+
+/* --------------------------------------------------------------------------
+   Responsive
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 60rem) {
+  .hero__grid,
+  .chapter,
+  .auth {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chapter--reverse .chapter__tile { order: 0; }
+
+  .hero__title { max-width: 14em; }
+
+  .auth__panel { justify-self: stretch; }
+
+  .auth { min-height: 0; }
+}
+
+@media (max-width: 46rem) {
+  .site-nav { display: none; }
+
+  .site-header__inner { gap: var(--s-4); }
+
+  .site-header__actions { margin-left: auto; }
+
+  .demo-card__note {
+    position: static;
+    display: inline-block;
+    margin-bottom: var(--s-4);
+  }
+
+  .hero__demo { display: flex; flex-direction: column; }
+}

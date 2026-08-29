@@ -1,0 +1,109 @@
+/* ==========================================================================
+   Aria — design tokens
+   Single source of truth for colour, type, space, radius, depth and motion.
+   Everything else in the stylesheet reads from here.
+   ========================================================================== */
+
+:root {
+  /* ---- Ground -------------------------------------------------------- */
+  --cream:        #F1EDE3;  /* the page itself */
+  --cream-deep:   #E7E2D5;  /* recessed areas, rails, hovers on cream */
+  --surface:      #FAF8F2;  /* cards sitting on cream */
+  --surface-raised: #FFFFFF; /* the one card that should feel lifted */
+
+  /* ---- Ink ----------------------------------------------------------- */
+  --ink:          #161613;  /* headlines, dark sections, primary buttons */
+  --ink-soft:     #3B3B34;  /* body copy */
+  --ink-muted:    #6C6C62;  /* secondary copy, meta */
+  --ink-faint:    #9B9B90;  /* placeholders, timestamps */
+  --ink-invert:   #F1EDE3;  /* type on dark */
+
+  /* ---- Accents -------------------------------------------------------
+     Three accents, one per pillar, plus a blue reserved for links,
+     focus and Aria's own signals. They are used as flat blocks — never
+     as gradients, glows or blobs. */
+  --lime:         #D4FA5C;  /* Explore */
+  --lime-deep:    #C3EE41;
+  --mint:         #B8E7D1;  /* Learn */
+  --mint-deep:    #A3DDC2;
+  --coral:        #F5644F;  /* Build */
+  --coral-deep:   #E9563F;
+  --blue:         #4A5CF5;  /* links, focus, "Aria is thinking" */
+
+  /* ---- Lines --------------------------------------------------------- */
+  --line:         rgba(22, 22, 19, 0.14);
+  --line-soft:    rgba(22, 22, 19, 0.08);
+  --line-invert:  rgba(241, 237, 227, 0.22);
+
+  /* ---- Type ----------------------------------------------------------
+     One grotesque family in two optical sizes: a tight display cut for
+     headlines, a roomier text cut for reading. */
+  --font-display: "Inter Tight", "Inter", -apple-system, BlinkMacSystemFont,
+                  "Helvetica Neue", Arial, sans-serif;
+  --font-text:    "Inter", -apple-system, BlinkMacSystemFont,
+                  "Helvetica Neue", Arial, sans-serif;
+
+  --fs-hero:      clamp(2.25rem, 1.15rem + 3.45vw, 3.5rem);      /* 36 → 56 */
+  --fs-display:   clamp(2rem, 1.1rem + 2.8vw, 3.375rem);         /* 32 → 54 */
+  --fs-h2:        clamp(1.625rem, 1.05rem + 1.8vw, 2.25rem);     /* 26 → 36 */
+  --fs-h3:        clamp(1.25rem, 1rem + 0.8vw, 1.5rem);          /* 20 → 24 */
+  --fs-lead:      clamp(1rem, 0.94rem + 0.2vw, 1.125rem);        /* 16 → 18 */
+  --fs-body:      1rem;
+  --fs-sm:        0.875rem;
+  --fs-xs:        0.8125rem;
+  --fs-eyebrow:   0.6875rem;
+
+  --lh-tight:     1.06;
+  --lh-snug:      1.14;
+  --lh-body:      1.55;
+
+  --ls-display:   -0.032em;
+  --ls-h2:        -0.024em;
+  --ls-body:      -0.006em;
+  --ls-eyebrow:   0.14em;
+
+  /* ---- Space --------------------------------------------------------- */
+  --s-1:  0.25rem;
+  --s-2:  0.5rem;
+  --s-3:  0.75rem;
+  --s-4:  1rem;
+  --s-5:  1.25rem;
+  --s-6:  1.5rem;
+  --s-8:  2rem;
+  --s-10: 2.5rem;
+  --s-12: 3rem;
+  --s-16: 4rem;
+
+  --section-y:    clamp(4rem, 2rem + 6vw, 7.5rem);
+  --gutter:       clamp(1.25rem, 0.2rem + 4.6vw, 4.625rem);
+  --container:    71.25rem; /* 1140px */
+
+  /* ---- Radius -------------------------------------------------------- */
+  --r-xs:   6px;
+  --r-sm:   8px;
+  --r-md:   12px;
+  --r-lg:   16px;
+  --r-xl:   20px;
+  --r-2xl:  28px;
+  --r-pill: 999px;
+
+  /* ---- Depth ---------------------------------------------------------
+     Depth in Aria is a whisper. If a shadow is legible as a shadow,
+     it is too strong. */
+  --shadow-sm: 0 1px 2px rgba(22, 22, 19, 0.04);
+  --shadow-md: 0 2px 4px rgba(22, 22, 19, 0.03),
+               0 8px 24px rgba(22, 22, 19, 0.05);
+  --shadow-lg: 0 2px 6px rgba(22, 22, 19, 0.04),
+               0 18px 48px rgba(22, 22, 19, 0.08);
+
+  /* ---- Motion -------------------------------------------------------- */
+  --ease:      cubic-bezier(0.22, 0.7, 0.25, 1);
+  --ease-out:  cubic-bezier(0.16, 1, 0.3, 1);
+  --t-fast:    140ms;
+  --t-base:    240ms;
+  --t-slow:    520ms;
+
+  /* ---- Layout constants ---------------------------------------------- */
+  --header-h:  5.25rem;
+  --sidebar-w: 15.5rem;
+}

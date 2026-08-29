@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Marks the document as scripted before first paint, so the stylesheet
+       knows whether to hide things JavaScript will reveal. Without this the
+       pages fall back to showing everything, which is the safe direction. -->
+  <script>document.documentElement.classList.add('js');</script>
+  <title>Aria — Explore. Learn. Build.</title>
+  <meta name="description" content="Aria is a companion for exploring technology, learning what matters and building things that actually work.">
+  <meta name="theme-color" content="#F1EDE3">
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+
+  <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/fonts.css">
+
+  <link rel="stylesheet" href="css/reset.css">
+  <link rel="stylesheet" href="css/variables.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header" data-header>
+    <div class="site-header__inner">
+      <a class="wordmark" href="index.html" aria-label="Aria — home">
+        <span class="aria-mark" aria-hidden="true"></span>
+        aria
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <a class="site-nav__link" href="#explore">Explore</a>
+        <a class="site-nav__link" href="#learn">Learn</a>
+        <a class="site-nav__link" href="#build">Build</a>
+      </nav>
+
+      <div class="site-header__actions">
+        <a class="btn btn--ghost" href="pages/signin.html">Sign in</a>
+        <a class="btn btn--primary" href="pages/signup.html">Get started</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <!-- ── Hero ──────────────────────────────────────────────────────────
+         Aria is demonstrated, not described: a real sentence someone might
+         arrive with, and her honest first move. -->
+    <section class="hero">
+      <div class="container hero__grid">
+        <div class="hero__copy reveal">
+          <p class="eyebrow">A different way into tech</p>
+
+          <h1 class="display hero__title">
+            Your place in tech might be somewhere you haven&rsquo;t looked yet.
+          </h1>
+
+          <p class="lead hero__lead">
+            Explore fields. Learn what matters. Build things that actually work &mdash;
+            with a companion that meets you where you are.
+          </p>
+
+          <div class="hero__actions">
+            <a class="btn btn--primary" href="pages/signup.html">
+              Find my starting point
+              <svg class="btn__arrow" width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true">
+                <path d="M3 10 10 3M10 3H4.2M10 3v5.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </a>
+            <a class="btn btn--secondary" href="#voice">Meet Aria</a>
+          </div>
+        </div>
+
+        <div class="hero__demo reveal">
+          <p class="note demo-card__note">Not a test.<br>Just a conversation.</p>
+
+          <div class="demo-card">
+            <p class="status-label">
+              <span class="status-dot status-dot--live" aria-hidden="true"></span>
+              Aria is listening
+            </p>
+
+            <blockquote class="demo-card__quote">
+              &ldquo;I like making things, but I don&rsquo;t know if that means design,
+              code, or something else.&rdquo;
+            </blockquote>
+
+            <div class="demo-card__rule" role="presentation"></div>
+
+            <p class="demo-card__reply">That&rsquo;s a good place to begin.</p>
+
+            <div class="signal signal--live demo-card__signal" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Band ─────────────────────────────────────────────────────────── -->
+    <div class="band">
+      <p class="band__text">You don&rsquo;t need a five-year plan. You need a place to start.</p>
+    </div>
+
+    <!-- ── The three pillars ────────────────────────────────────────────── -->
+    <section class="container chapters">
+
+      <article class="chapter reveal" id="explore">
+        <div class="chapter__tile">
+          <div class="tile tile--explore">
+            <p class="tile__index">01</p>
+            <div class="tile__foot">
+              <h2 class="tile__word">EXPLORE</h2>
+              <p class="tile__cue">
+                <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true">
+                  <path d="M3 10 10 3M10 3H4.2M10 3v5.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                Move from curious to clear
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="chapter__body">
+          <p class="eyebrow eyebrow--muted">Chapter 01</p>
+          <h3 class="h2">Follow your curiosity before choosing a lane.</h3>
+          <p class="prose">
+            Try on different corners of technology through conversations, tiny
+            experiments, and honest context about what the work is really like.
+          </p>
+        </div>
+      </article>
+
+      <article class="chapter chapter--reverse reveal" id="learn">
+        <div class="chapter__tile">
+          <div class="tile tile--learn">
+            <p class="tile__index">02</p>
+            <div class="tile__foot">
+              <h2 class="tile__word">LEARN</h2>
+              <p class="tile__cue">
+                <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true">
+                  <path d="M3 10 10 3M10 3H4.2M10 3v5.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                Turn interest into ability
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="chapter__body">
+          <p class="eyebrow eyebrow--muted">Chapter 02</p>
+          <h3 class="h2">A path that adapts to how you understand.</h3>
+          <p class="prose">
+            Turn a direction into momentum. Aria breaks skills into focused steps,
+            explains the confusing parts, and keeps learning connected to real outcomes.
+          </p>
+        </div>
+      </article>
+
+      <article class="chapter reveal" id="build">
+        <div class="chapter__tile">
+          <div class="tile tile--build">
+            <p class="tile__index">03</p>
+            <div class="tile__foot">
+              <h2 class="tile__word">BUILD</h2>
+              <p class="tile__cue">
+                <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true">
+                  <path d="M3 10 10 3M10 3H4.2M10 3v5.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                Turn ability into something real
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="chapter__body">
+          <p class="eyebrow eyebrow--muted">Chapter 03</p>
+          <h3 class="h2">Make something real sooner than you think.</h3>
+          <p class="prose">
+            Move beyond tutorials. Shape an idea, understand the decisions, write the
+            code, and leave with a project that belongs to you.
+          </p>
+        </div>
+      </article>
+
+    </section>
+
+    <!-- ── Voice ────────────────────────────────────────────────────────── -->
+    <section class="container voice" id="voice">
+      <div class="voice__head reveal">
+        <p class="eyebrow">How she talks</p>
+        <h2 class="h2">Straight answers, with the tone of someone who has been there.</h2>
+      </div>
+
+      <div class="voice__grid">
+        <figure class="specimen specimen--explore reveal">
+          <figcaption class="specimen__prompt">&ldquo;I don&rsquo;t know what part of tech I like.&rdquo;</figcaption>
+          <blockquote class="specimen__reply">
+            Perfect. Choosing before exploring would be a little ridiculous.
+          </blockquote>
+        </figure>
+
+        <figure class="specimen specimen--learn reveal">
+          <figcaption class="specimen__prompt">&ldquo;Is Git the same thing as GitHub?&rdquo;</figcaption>
+          <blockquote class="specimen__reply">
+            Related? Yes. The same thing? Absolutely not. Let&rsquo;s untangle it.
+          </blockquote>
+        </figure>
+
+        <figure class="specimen specimen--build reveal">
+          <figcaption class="specimen__prompt">&ldquo;My terminal is full of red text.&rdquo;</figcaption>
+          <blockquote class="specimen__reply">
+            I can see that. Your database connection is failing &mdash; we start there.
+          </blockquote>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ── Closer ───────────────────────────────────────────────────────── -->
+    <section class="closer">
+      <div class="container reveal">
+        <a class="wordmark wordmark--invert" href="index.html" aria-label="Aria — home">
+          <span class="aria-mark" aria-hidden="true"></span>
+          aria
+        </a>
+
+        <h2 class="closer__title">
+          There is more than one way into tech.<br>Let&rsquo;s find yours.
+        </h2>
+
+        <div class="closer__actions">
+          <a class="btn btn--outline-invert btn--flat-arrow" href="pages/signup.html">
+            Start exploring
+            <svg class="btn__arrow" width="15" height="12" viewBox="0 0 15 12" fill="none" aria-hidden="true">
+              <path d="M1 6h12M9 1.5 13.5 6 9 10.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p class="site-footer__text">&copy; <span data-year>2026</span> Aria &nbsp;&middot;&nbsp; Explore. Learn. Build.</p>
+    </div>
+  </footer>
+
+  <script src="js/site.js"></script>
+</body>
+</html>

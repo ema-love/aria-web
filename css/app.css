@@ -1,0 +1,523 @@
+/* ==========================================================================
+   Aria — application shell
+   The persistent frame a signed-in person lives inside: rail, top bar and
+   a workspace whose panels swap without the page ever reloading.
+   ========================================================================== */
+
+.app {
+  display: grid;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--cream);
+}
+
+/* --------------------------------------------------------------------------
+   Rail
+   -------------------------------------------------------------------------- */
+
+.rail {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-6);
+  height: 100vh;
+  padding: var(--s-5) var(--s-4);
+  background: var(--cream-deep);
+  border-right: 1px solid var(--line-soft);
+  z-index: 60;
+}
+
+.rail__brand {
+  padding-inline: 0.5rem;
+  padding-block: 0.35rem;
+}
+
+.rail__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  overflow-y: auto;
+}
+
+.rail__link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.55rem 0.65rem;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--ink-soft);
+  transition: background var(--t-fast) var(--ease),
+              color var(--t-fast) var(--ease);
+}
+
+.rail__link svg {
+  flex: none;
+  opacity: 0.72;
+  transition: opacity var(--t-fast) var(--ease);
+}
+
+.rail__link:hover {
+  background: rgba(22, 22, 19, 0.055);
+  color: var(--ink);
+}
+
+.rail__link[aria-current="page"] {
+  background: var(--ink);
+  color: var(--ink-invert);
+  font-weight: 600;
+}
+
+.rail__link[aria-current="page"] svg { opacity: 1; }
+
+/* The lime tick that marks where you are. */
+.rail__link[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: -0.25rem;
+  top: 50%;
+  width: 3px;
+  height: 1.1rem;
+  border-radius: var(--r-pill);
+  background: var(--lime);
+  transform: translateY(-50%);
+}
+
+.rail__foot {
+  margin-top: auto;
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--line-soft);
+}
+
+.rail__account {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.55rem 0.65rem;
+  border-radius: var(--r-sm);
+  text-align: left;
+  transition: background var(--t-fast) var(--ease);
+}
+
+.rail__account:hover { background: rgba(22, 22, 19, 0.055); }
+
+.rail__avatar {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  border-radius: var(--r-xs);
+  background: var(--ink);
+  color: var(--ink-invert);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+
+.rail__account-name {
+  display: block;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.25;
+}
+
+.rail__account-meta {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+  line-height: 1.25;
+}
+
+/* --------------------------------------------------------------------------
+   Top bar
+   -------------------------------------------------------------------------- */
+
+.workspace {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  min-height: var(--header-h);
+  padding-inline: clamp(1.25rem, 0.5rem + 2vw, 2.5rem);
+  background: rgba(241, 237, 227, 0.9);
+  backdrop-filter: saturate(1.4) blur(12px);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.topbar__title {
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -0.022em;
+  color: var(--ink);
+}
+
+.topbar__presence {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-left: auto;
+  padding: 0.4rem 0.75rem 0.4rem 0.55rem;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.topbar__toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-left: -0.4rem;
+  border-radius: var(--r-sm);
+  color: var(--ink);
+}
+
+.topbar__toggle:hover { background: rgba(22, 22, 19, 0.06); }
+
+/* --------------------------------------------------------------------------
+   Views
+
+   Every view stays in the DOM. Switching only toggles which one is shown,
+   so scroll position, typed text and any other in-page state survive
+   navigation entirely.
+   -------------------------------------------------------------------------- */
+
+.views {
+  flex: 1;
+  min-height: 0;
+  padding: clamp(1.75rem, 0.75rem + 3vw, 3rem) clamp(1.25rem, 0.5rem + 2vw, 2.5rem)
+           clamp(3rem, 1rem + 4vw, 4.5rem);
+}
+
+.view { display: none; }
+
+/* With scripting off nothing is ever marked active, so Home stands in
+   rather than leaving the workspace blank. */
+html:not(.js) #view-home { display: block; }
+
+.view:focus,
+.view:focus-visible { outline: none; }
+
+.view.is-active {
+  display: block;
+  animation: view-in var(--t-base) var(--ease-out) both;
+}
+
+@keyframes view-in {
+  from { opacity: 0; transform: translateY(0.5rem); }
+  to   { opacity: 1; transform: none; }
+}
+
+.view__inner {
+  width: min(100%, 60rem);
+  margin-inline: auto;
+}
+
+.view__inner--wide { width: min(100%, 72rem); }
+
+.view__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  margin-bottom: var(--s-8);
+}
+
+.view__title {
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 1.2rem + 1.6vw, 2.25rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+
+.view__sub {
+  font-size: var(--fs-lead);
+  color: var(--ink-muted);
+  max-width: 52ch;
+}
+
+/* --------------------------------------------------------------------------
+   Home
+   -------------------------------------------------------------------------- */
+
+.greeting {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+  margin-bottom: var(--s-12);
+}
+
+.greeting__line {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 1.2rem + 2.4vw, 2.875rem);
+  font-weight: 800;
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+  color: var(--ink);
+  max-width: 18ch;
+}
+
+.greeting__aside {
+  font-size: var(--fs-lead);
+  color: var(--ink-muted);
+  max-width: 48ch;
+}
+
+.greeting__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: var(--s-2);
+}
+
+.pillars {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--s-4);
+  margin-bottom: var(--s-12);
+}
+
+.pillar {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--s-10);
+  min-height: 11.5rem;
+  padding: var(--s-5);
+  border-radius: var(--r-xl);
+  color: var(--ink);
+  text-align: left;
+  transition: transform var(--t-base) var(--ease),
+              box-shadow var(--t-base) var(--ease);
+}
+
+.pillar:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md);
+}
+
+.pillar--explore { background: var(--lime); }
+.pillar--learn   { background: var(--mint); }
+.pillar--build   { background: var(--coral); }
+
+.pillar__word {
+  font-family: var(--font-display);
+  font-size: 1.625rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.pillar__line {
+  display: block;
+  margin-top: 0.4rem;
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+  opacity: 0.82;
+}
+
+.section-label {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-3);
+  margin-bottom: var(--s-4);
+  font-size: var(--fs-eyebrow);
+  font-weight: 700;
+  letter-spacing: var(--ls-eyebrow);
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+/* --------------------------------------------------------------------------
+   Chat
+
+   The room is finished; the conversation itself arrives with Aria's voice.
+   -------------------------------------------------------------------------- */
+
+.chat {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  gap: var(--s-5);
+  align-items: stretch;
+}
+
+.chat__rail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  padding: var(--s-4);
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-lg);
+}
+
+.chat__rail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.chat__rail-title {
+  font-size: var(--fs-eyebrow);
+  font-weight: 700;
+  letter-spacing: var(--ls-eyebrow);
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.chat__rail-empty {
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+.chat__thread {
+  display: flex;
+  flex-direction: column;
+  min-height: min(40rem, calc(100vh - 14rem));
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+
+.chat__canvas {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: clamp(2rem, 1rem + 3vw, 3.5rem);
+}
+
+.chat__composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem;
+  padding: var(--s-4);
+  border-top: 1px solid var(--line-soft);
+  background: var(--surface-raised);
+}
+
+.chat__input {
+  flex: 1;
+  min-height: 2.75rem;
+  max-height: 9rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-raised);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  resize: none;
+}
+
+.chat__input::placeholder { color: var(--ink-faint); }
+
+.chat__input:focus {
+  outline: none;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(74, 92, 245, 0.16);
+}
+
+.chat__composer-hint {
+  padding: 0 var(--s-4) var(--s-4);
+  background: var(--surface-raised);
+  font-size: 0.75rem;
+  color: var(--ink-faint);
+}
+
+/* --------------------------------------------------------------------------
+   Settings
+   -------------------------------------------------------------------------- */
+
+.settings-group {
+  display: grid;
+  grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
+  gap: var(--s-6);
+  padding-block: var(--s-8);
+  border-top: 1px solid var(--line-soft);
+}
+
+.settings-group:first-of-type { border-top: 0; padding-top: 0; }
+
+.settings-group__label {
+  font-family: var(--font-display);
+  font-size: var(--fs-h3);
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  color: var(--ink);
+}
+
+.settings-group__hint {
+  margin-top: 0.4rem;
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+  color: var(--ink-muted);
+  max-width: 34ch;
+}
+
+/* --------------------------------------------------------------------------
+   Rail scrim, shown only when the rail is a drawer
+   -------------------------------------------------------------------------- */
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: rgba(22, 22, 19, 0.42);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--t-base) var(--ease);
+}
+
+/* --------------------------------------------------------------------------
+   Responsive
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 64rem) {
+  .chat { grid-template-columns: minmax(0, 1fr); }
+  .chat__rail { order: 2; }
+}
+
+@media (max-width: 56rem) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+
+  .rail {
+    position: fixed;
+    inset-block: 0;
+    left: 0;
+    width: var(--sidebar-w);
+    transform: translateX(-102%);
+    transition: transform var(--t-base) var(--ease);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .app.is-rail-open .rail { transform: none; }
+
+  .app.is-rail-open .scrim {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .topbar__toggle { display: inline-flex; }
+
+  .settings-group { grid-template-columns: minmax(0, 1fr); }
+}

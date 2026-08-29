@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Marks the document as scripted before first paint, so the stylesheet
+       knows whether to hide things JavaScript will reveal. Without this the
+       pages fall back to showing everything, which is the safe direction. -->
+  <script>document.documentElement.classList.add('js');</script>
+  <title>Aria</title>
+  <meta name="description" content="Aria — explore, learn and build technology.">
+  <meta name="theme-color" content="#F1EDE3">
+  <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
+
+  <link rel="preload" href="../assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../css/fonts.css">
+
+  <link rel="stylesheet" href="../css/reset.css">
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/app.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <div class="app" data-app>
+
+    <!-- ── Rail ─────────────────────────────────────────────────────────── -->
+    <aside class="rail" id="rail" aria-label="Sections">
+      <div class="rail__brand">
+        <a class="wordmark" href="../index.html" aria-label="Aria — home">
+          <span class="aria-mark" aria-hidden="true"></span>
+          aria
+        </a>
+      </div>
+
+      <nav class="rail__nav" aria-label="Workspace">
+        <a class="rail__link" href="#/home" data-nav="home">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M2.5 6.6 8 2.3l5.5 4.3v6.3a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1V6.6Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+          </svg>
+          Home
+        </a>
+
+        <a class="rail__link" href="#/chat" data-nav="chat">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M13.5 9.2a1.6 1.6 0 0 1-1.6 1.6H6.1L3 13.3V4.4a1.6 1.6 0 0 1 1.6-1.6h7.3a1.6 1.6 0 0 1 1.6 1.6v4.8Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+          </svg>
+          Chat
+        </a>
+
+        <a class="rail__link" href="#/explore" data-nav="explore">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <circle cx="8" cy="8" r="5.8" stroke="currentColor" stroke-width="1.3"/>
+            <path d="m10.3 5.7-1.1 3.5-3.5 1.1 1.1-3.5 3.5-1.1Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+          </svg>
+          Explore
+        </a>
+
+        <a class="rail__link" href="#/learn" data-nav="learn">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M2.6 4.3 8 2l5.4 2.3L8 6.7 2.6 4.3Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+            <path d="M2.6 8 8 10.3 13.4 8M2.6 11.4 8 13.7l5.4-2.3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Learn
+        </a>
+
+        <a class="rail__link" href="#/build" data-nav="build">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M5.8 4.4 2.4 8l3.4 3.6M10.2 4.4 13.6 8l-3.4 3.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Build
+        </a>
+
+        <a class="rail__link" href="#/progress" data-nav="progress">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M3 13V9.4M8 13V4.6M13 13v-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          Progress
+        </a>
+
+        <a class="rail__link" href="#/projects" data-nav="projects">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M2.4 5.1a1 1 0 0 1 1-1h2.4l1.3 1.5h5.5a1 1 0 0 1 1 1v5.3a1 1 0 0 1-1 1H3.4a1 1 0 0 1-1-1V5.1Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+          </svg>
+          Projects
+        </a>
+
+        <a class="rail__link" href="#/settings" data-nav="settings">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M2.5 5h11M2.5 11h11" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+            <circle cx="6" cy="5" r="1.7" stroke="currentColor" stroke-width="1.3"/>
+            <circle cx="10.4" cy="11" r="1.7" stroke="currentColor" stroke-width="1.3"/>
+          </svg>
+          Settings
+        </a>
+      </nav>
+
+      <div class="rail__foot">
+        <!-- Nobody is signed in yet, and Aria says so rather than
+             inventing a person. -->
+        <a class="rail__account" href="signin.html">
+          <span class="rail__avatar" aria-hidden="true">
+            <span class="aria-mark aria-mark--sm"></span>
+          </span>
+          <span>
+            <span class="rail__account-name">Not signed in</span>
+            <span class="rail__account-meta">Sign in to keep your place</span>
+          </span>
+        </a>
+      </div>
+    </aside>
+
+    <div class="scrim" data-scrim hidden></div>
+
+    <!-- ── Workspace ────────────────────────────────────────────────────── -->
+    <div class="workspace">
+
+      <header class="topbar">
+        <button class="topbar__toggle" type="button" data-rail-toggle
+                aria-controls="rail" aria-expanded="false">
+          <span class="visually-hidden">Show sections</span>
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+            <path d="M3 5h12M3 9h12M3 13h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </button>
+
+        <h1 class="topbar__title" data-topbar-title>Home</h1>
+
+        <p class="topbar__presence">
+          <span class="aria-mark aria-mark--xs" data-state="listening" aria-hidden="true"></span>
+          Aria is nearby
+        </p>
+      </header>
+
+      <main class="views" id="main">
+
+        <!-- ── Home ───────────────────────────────────────────────────── -->
+        <section class="view" id="view-home" data-view="home" tabindex="-1">
+          <div class="view__inner">
+            <div class="greeting">
+              <h2 class="greeting__line" data-greeting>Hello.</h2>
+              <p class="greeting__aside">
+                You&rsquo;re at the beginning of this, which happens to be the least
+                crowded part of the map. Pick a direction, or let&rsquo;s talk until one
+                shows up.
+              </p>
+              <div class="greeting__actions">
+                <a class="btn btn--primary" href="#/chat">Start a conversation</a>
+                <a class="btn btn--secondary" href="#/explore">Look around first</a>
+              </div>
+            </div>
+
+            <div class="pillars">
+              <a class="pillar pillar--explore" href="#/explore">
+                <span class="tile__index">01</span>
+                <span>
+                  <span class="pillar__word">EXPLORE</span>
+                  <span class="pillar__line">
+                    See what the work actually looks like before you commit to it.
+                  </span>
+                </span>
+              </a>
+
+              <a class="pillar pillar--learn" href="#/learn">
+                <span class="tile__index">02</span>
+                <span>
+                  <span class="pillar__word">LEARN</span>
+                  <span class="pillar__line">
+                    Focused steps, in an order that makes sense for you.
+                  </span>
+                </span>
+              </a>
+
+              <a class="pillar pillar--build" href="#/build">
+                <span class="tile__index">03</span>
+                <span>
+                  <span class="pillar__word">BUILD</span>
+                  <span class="pillar__line">
+                    Turn the theory into something with your name on it.
+                  </span>
+                </span>
+              </a>
+            </div>
+
+            <p class="section-label">Where you left off</p>
+            <div class="empty">
+              <p class="empty__title">Nothing in progress yet.</p>
+              <p class="empty__body">
+                Entirely expected on day one. Once you start exploring a field,
+                working through a topic or building something, this is where you
+                pick it back up.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ── Chat ───────────────────────────────────────────────────── -->
+        <section class="view" id="view-chat" data-view="chat" tabindex="-1">
+          <div class="view__inner view__inner--wide">
+            <div class="chat">
+
+              <div class="chat__rail">
+                <div class="chat__rail-head">
+                  <p class="chat__rail-title">Conversations</p>
+                  <button class="btn btn--secondary btn--sm" type="button" disabled>New</button>
+                </div>
+                <p class="chat__rail-empty">
+                  Nothing here yet. Every conversation you have will keep itself in
+                  this list.
+                </p>
+              </div>
+
+              <div class="chat__thread">
+                <div class="chat__canvas">
+                  <div class="empty empty--centered empty--bare">
+                    <span class="aria-mark aria-mark--lg" data-state="thinking" aria-hidden="true"></span>
+                    <p class="empty__title">This is where you and Aria will talk.</p>
+                    <p class="empty__body">
+                      Her side of the conversation isn&rsquo;t switched on yet. Everything
+                      around it &mdash; the thread, the history, the composer &mdash;
+                      is built and waiting for her.
+                    </p>
+                  </div>
+                </div>
+
+                <form class="chat__composer" data-inert-form>
+                  <label class="visually-hidden" for="composer">Message Aria</label>
+                  <textarea class="chat__input" id="composer" rows="1"
+                            placeholder="Ask Aria anything about technology&hellip;"
+                            data-autosize></textarea>
+                  <button class="btn btn--primary" type="submit" disabled>Send</button>
+                </form>
+                <p class="chat__composer-hint">
+                  Aria isn&rsquo;t answering yet. Anything you type here stays exactly
+                  where you put it.
+                </p>
+              </div>
+
+            </div>
+          </div>
+        </section>
+
+        <!-- ── Explore ────────────────────────────────────────────────── -->
+        <section class="view" id="view-explore" data-view="explore" tabindex="-1">
+          <div class="view__inner">
+            <div class="view__head">
+              <p class="eyebrow">Explore</p>
+              <h2 class="view__title">The map of technology, without the sales pitch.</h2>
+              <p class="view__sub">
+                Fields, roles, tools and the honest version of what people in them
+                actually do all day.
+              </p>
+            </div>
+
+            <div class="empty">
+              <p class="empty__title">The map isn&rsquo;t drawn yet.</p>
+              <p class="empty__body">
+                When it is, you&rsquo;ll be able to wander through fields, see how they
+                connect, try a small taste of one, and mark the ones worth a second
+                look.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ── Learn ──────────────────────────────────────────────────── -->
+        <section class="view" id="view-learn" data-view="learn" tabindex="-1">
+          <div class="view__inner">
+            <div class="view__head">
+              <p class="eyebrow">Learn</p>
+              <h2 class="view__title">A path shaped around how you understand things.</h2>
+              <p class="view__sub">
+                Skills broken into steps you can finish, explained in whichever way
+                finally makes them click.
+              </p>
+            </div>
+
+            <div class="empty">
+              <p class="empty__title">No path underway.</p>
+              <p class="empty__body">
+                Learning paths start from a direction, so this fills in once you have
+                one &mdash; whether you arrive with it or find it by exploring.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ── Build ──────────────────────────────────────────────────── -->
+        <section class="view" id="view-build" data-view="build" tabindex="-1">
+          <div class="view__inner">
+            <div class="view__head">
+              <p class="eyebrow">Build</p>
+              <h2 class="view__title">Where an idea stops being an idea.</h2>
+              <p class="view__sub">
+                A workspace for writing real code with Aria alongside you &mdash;
+                explaining, reviewing, or doing the heavy lifting, depending on what
+                you want from her.
+              </p>
+            </div>
+
+            <div class="empty">
+              <p class="empty__title">The workshop is empty.</p>
+              <p class="empty__body">
+                Nothing has been built here yet. When it is, your files, output and
+                the conversation about them all live in this one place.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ── Progress ───────────────────────────────────────────────── -->
+        <section class="view" id="view-progress" data-view="progress" tabindex="-1">
+          <div class="view__inner">
+            <div class="view__head">
+              <p class="eyebrow">Progress</p>
+              <h2 class="view__title">Evidence, not a scoreboard.</h2>
+              <p class="view__sub">
+                What you&rsquo;ve actually worked through, what stuck, and what is worth
+                revisiting.
+              </p>
+            </div>
+
+            <div class="empty">
+              <p class="empty__title">Nothing to show you yet.</p>
+              <p class="empty__body">
+                This page only ever reflects real work, so it stays quiet until
+                there is some. That is the honest version.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ── Projects ───────────────────────────────────────────────── -->
+        <section class="view" id="view-projects" data-view="projects" tabindex="-1">
+          <div class="view__inner">
+            <div class="view__head">
+              <p class="eyebrow">Projects</p>
+              <h2 class="view__title">The things you made.</h2>
+              <p class="view__sub">
+                Every project keeps its files, its decisions and the thread of
+                conversation that produced it.
+              </p>
+            </div>
+
+            <div class="empty">
+              <p class="empty__title">No projects yet.</p>
+              <p class="empty__body">
+                The first one usually starts as a passing thought in a conversation
+                rather than a grand plan.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ── Settings ───────────────────────────────────────────────── -->
+        <section class="view" id="view-settings" data-view="settings" tabindex="-1">
+          <div class="view__inner">
+            <div class="view__head">
+              <p class="eyebrow">Settings</p>
+              <h2 class="view__title">How Aria works with you.</h2>
+            </div>
+
+            <div class="settings-group">
+              <div>
+                <p class="settings-group__label">Account</p>
+                <p class="settings-group__hint">Your name, your email, and how you sign in.</p>
+              </div>
+              <div class="empty">
+                <p class="empty__title">No account attached.</p>
+                <p class="empty__body">
+                  Accounts aren&rsquo;t open yet. When they are, this is where you&rsquo;ll
+                  manage yours.
+                </p>
+              </div>
+            </div>
+
+            <div class="settings-group">
+              <div>
+                <p class="settings-group__label">How you learn</p>
+                <p class="settings-group__hint">
+                  Experience, goals, interests and whether you&rsquo;d rather build first
+                  or be shown first.
+                </p>
+              </div>
+              <div class="empty">
+                <p class="empty__title">Aria doesn&rsquo;t know you yet.</p>
+                <p class="empty__body">
+                  She learns this from a short conversation when you first arrive,
+                  and you can change any of it here afterwards.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="../js/app.js"></script>
+</body>
+</html>
