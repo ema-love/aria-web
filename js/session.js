@@ -94,6 +94,9 @@ window.Aria = (function () {
     },
     patch: function (path, body) {
       return request('PATCH', path, body);
+    },
+    del: function (path, body) {
+      return request('DELETE', path, body);
     }
   };
 

@@ -146,6 +146,16 @@
                 <a class="btn btn--primary" href="#/chat">Start a conversation</a>
                 <a class="btn btn--secondary" href="#/explore">Look around first</a>
               </div>
+
+              <!-- One thing carried over from an earlier conversation, in
+                   Aria's own words. Settings holds the rest. -->
+              <aside class="memory-note" data-memory-note hidden>
+                <span class="aria-mark memory-note__mark" aria-hidden="true"></span>
+                <span class="memory-note__body">
+                  <span class="memory-note__label">Still with you from last time</span>
+                  <span class="memory-note__text" data-memory-note-text></span>
+                </span>
+              </aside>
             </div>
 
             <div class="pillars">
@@ -456,6 +466,59 @@
               </p>
 
             </form>
+
+              <div class="settings-group">
+                <div>
+                  <p class="settings-group__label">Memory</p>
+                  <p class="settings-group__hint">
+                    What Aria has picked up about you from your conversations.
+                    Everything here is yours to correct or remove.
+                  </p>
+                </div>
+
+                <div class="memory" data-memory>
+                  <p class="memory__loading" data-memory-loading>Loading&hellip;</p>
+
+                  <div class="empty" data-memory-empty hidden>
+                    <p class="empty__title">Aria hasn&rsquo;t picked anything up yet.</p>
+                    <p class="empty__body">
+                      She keeps the few things that would change how a later
+                      conversation goes &mdash; what you&rsquo;re building, what keeps
+                      tripping you up, how you like to be taught. Not what you asked
+                      last Tuesday.
+                    </p>
+                  </div>
+
+                  <div class="memory__list" data-memory-list role="list"></div>
+
+                  <div class="memory__foot" data-memory-foot hidden>
+                    <p class="memory__count" data-memory-count></p>
+                    <button class="btn btn--secondary btn--sm" type="button" data-memory-clear>
+                      Forget everything
+                    </button>
+                  </div>
+
+                  <div class="memory__confirm" data-memory-confirm hidden>
+                    <p class="memory__confirm-text">
+                      This removes everything Aria remembers about you, permanently.
+                      Your conversations stay; what she drew from them does not.
+                    </p>
+                    <div class="memory__confirm-actions">
+                      <button class="btn btn--primary btn--sm" type="button" data-memory-clear-yes>
+                        Yes, forget it all
+                      </button>
+                      <button class="btn btn--ghost btn--sm" type="button" data-memory-clear-no>
+                        Keep it
+                      </button>
+                    </div>
+                  </div>
+
+                  <p class="notice" data-memory-notice hidden>
+                    <span class="notice__mark" aria-hidden="true"></span>
+                    <span data-memory-notice-text></span>
+                  </p>
+                </div>
+              </div>
           </div>
         </section>
 
@@ -467,5 +530,6 @@
   <script src="../js/markdown.js"></script>
   <script src="../js/app.js"></script>
   <script src="../js/chat.js"></script>
+  <script src="../js/memory.js"></script>
 </body>
 </html>

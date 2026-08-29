@@ -86,6 +86,40 @@ CREATE TABLE IF NOT EXISTS messages (
 CREATE INDEX IF NOT EXISTS idx_messages_conversation
   ON messages (conversation_id, id);
 
+/*
+ * What Aria knows about someone beyond the conversation she is in.
+ *
+ * normalized_key is the whole duplicate story: it names the subject of the
+ * memory rather than its wording, so "prefers building first" and "likes to
+ * build before being told why" collide on one row and the second updates the
+ * first. UNIQUE across (user_id, normalized_key) makes that a database
+ * guarantee rather than something the extractor has to get right every time.
+ *
+ * active is a soft delete. Forgetting something should be recoverable by the
+ * person who asked for it, not by a restore from backup.
+ */
+CREATE TABLE IF NOT EXISTS memories (
+  id                     INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id                INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  memory_type            TEXT    NOT NULL,
+  content                TEXT    NOT NULL,
+  normalized_key         TEXT    NOT NULL,
+  confidence             TEXT    NOT NULL DEFAULT 'medium'
+                                 CHECK (confidence IN ('low', 'medium', 'high')),
+  source_conversation_id INTEGER REFERENCES conversations(id) ON DELETE SET NULL,
+  source_message_id      INTEGER REFERENCES messages(id) ON DELETE SET NULL,
+  created_at             TEXT    NOT NULL,
+  updated_at             TEXT    NOT NULL,
+  last_used_at           TEXT,
+  active                 INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_memories_key
+  ON memories (user_id, normalized_key);
+
+CREATE INDEX IF NOT EXISTS idx_memories_active
+  ON memories (user_id, active, updated_at DESC);
+
 CREATE TABLE IF NOT EXISTS sessions (
   sid        TEXT    PRIMARY KEY,
   expires_at INTEGER NOT NULL,

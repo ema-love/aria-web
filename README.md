@@ -77,6 +77,7 @@ aria-web/
 │   ├── onboarding.js     The five questions, saved as they are answered
 │   ├── app.js            Shell: hash router, profile, Home, Settings
 │   ├── chat.js           The conversation: streaming, history, failures
+│   ├── memory.js         The memory panel in Settings
 │   └── markdown.js       A small Markdown subset, rendered as DOM
 │
 ├── server/
@@ -86,14 +87,17 @@ aria-web/
 │   ├── users.js          User and profile reads and writes
 │   ├── validate.js       The option catalogue and every input check
 │   ├── conversations.js  Threads and messages, always scoped to their owner
+│   ├── memory.js         What she keeps beyond one conversation
 │   ├── ai/
 │   │   ├── aria.js       The model call: streaming, timeouts, failure mapping
 │   │   ├── instructions.js  Who Aria is
-│   │   └── context.js    What she is told before she answers
+│   │   ├── context.js    What she is told before she answers
+│   │   └── extract.js    Noticing what is worth remembering
 │   ├── routes/
 │   │   ├── auth.js       signup, signin, signout, me
 │   │   ├── profile.js    profile, account, complete onboarding
-│   │   └── chat.js       conversations and messages
+│   │   ├── chat.js       conversations and messages
+│   │   └── memory.js     viewing, correcting and forgetting
 │   └── middleware/
 │       └── requireAuth.js
 │
@@ -127,6 +131,10 @@ name somebody else's.
 | `POST /api/conversations` | Start an empty one. |
 | `GET /api/conversations/:id` | One thread and its messages. |
 | `POST /api/conversations/:id/messages` | Say something. The reply streams back as server-sent events. |
+| `GET /api/memory` | Everything Aria remembers about you. |
+| `PATCH /api/memory/:id` | Correct one. |
+| `DELETE /api/memory/:id` | Forget one. |
+| `DELETE /api/memory` | Forget all of it. Requires `{"confirm": true}`. |
 
 ---
 
@@ -148,6 +156,11 @@ Three tables in one SQLite file, with WAL and foreign keys on.
   message. Every statement takes a user id alongside the conversation id, and
   the ownership check is in the SQL rather than in a caller that might forget
   it: a conversation that is not yours answers as though it never existed.
+- **memories** — what Aria keeps beyond one conversation. `normalized_key`
+  names the *subject* of a memory rather than its wording, and is unique per
+  person, so learning the same thing twice updates one row instead of making a
+  second. `active` is a soft delete: forgetting something should be
+  recoverable by the person who asked for it.
 
 ---
 
@@ -228,6 +241,42 @@ Conversation titles come from the first thing said in them. Naming a thread
 with a model call would cost a request per conversation for a label nobody
 reads twice.
 
+## Memory
+
+Conversation history and memory are not the same thing. History is what was
+said; memory is the handful of things worth carrying into a conversation that
+has not happened yet.
+
+Three rules keep it from becoming a second transcript:
+
+- **Most exchanges produce nothing.** Two gates stand in front of the
+  extractor. A cheap one in code drops anything too short or purely about a
+  subject — "What is a pointer?" says nothing about the person asking, so it
+  never becomes a request at all. Then the prompt itself, which is mostly a
+  list of things not to store.
+- **The same fact learned twice updates one row.** Every memory carries a key
+  naming its subject, unique per person, so a correction — "I actually prefer
+  examples now" — replaces what was there rather than leaving Aria holding two
+  contradictory facts.
+- **Confidence is carried, not dropped.** A guess is marked as a guess, all the
+  way from the extractor to the prompt to the panel in Settings, so it never
+  hardens into a fact.
+
+Noticing runs *after* the reply has been sent, so it is never the reason
+anybody waited, and an extractor that fails or returns nonsense costs nothing
+but the noticing.
+
+Retrieval is selective: word overlap against what was just asked, weighted by
+confidence and recency, with preferences, goals and background always
+travelling because they change how any answer should be written. No embeddings
+and no vector store — one person has tens of memories, not millions. Asking
+"what do you remember about me?" hands her all of it instead.
+
+Settings has a **Memory** section listing everything she holds, in her own
+words, with how she came by each. Any of it can be corrected in place or
+forgotten, and all of it can be cleared behind a confirmation that says what
+it will and will not take.
+
 ## Design system
 
 All visual decisions live in `css/variables.css`. Nothing downstream hard-codes
@@ -288,6 +337,8 @@ typed is lost, whether the answer is a field error or a new account.
 - Real conversations with Aria, streamed as she writes, saved per person and
   picked up where you left them. She is told who she is talking to, so the same
   question gets a different answer for a beginner than for someone experienced.
+- Memory that outlives a conversation, with a panel in Settings where every
+  piece of it can be read, corrected, forgotten or cleared.
 
 ## What does not work yet
 
@@ -295,8 +346,9 @@ The Explore map, learning paths, progress and the build workspace are not
 implemented. Nowhere in the interface pretends otherwise — each of those areas
 shows an honest empty state describing what will live there.
 
-Aria remembers the conversation she is in and nothing before it. She is told to
-say so rather than pretend to recall an earlier chat.
+Aria carries what she has noticed about you between conversations, but not the
+transcripts themselves: she can know you are learning Python without being able
+to quote the exchange where you said so.
 
 ---
 

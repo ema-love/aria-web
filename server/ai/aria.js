@@ -85,7 +85,7 @@ function describeFailure(status, body) {
  * Two clocks: one that gives up if nothing has arrived for a while, and a hard
  * ceiling so a stream that never ends cannot hold a connection open forever.
  */
-async function* stream({ user, profile, history, signal }) {
+async function* stream({ user, profile, history, memories, signal }) {
   const { key, model: name, baseUrl } = config();
 
   if (!key) {
@@ -122,7 +122,7 @@ async function* stream({ user, profile, history, signal }) {
         body: JSON.stringify({
           model: name,
           stream: true,
-          messages: build({ user, profile, history })
+          messages: build({ user, profile, history, memories })
         })
       });
     } catch (error) {
@@ -194,4 +194,60 @@ async function* stream({ user, profile, history, signal }) {
   }
 }
 
-module.exports = { stream, available, model, AriaError };
+/**
+ * One answer, whole, with no streaming.
+ *
+ * Used where the result is a structure rather than something a person reads
+ * as it arrives — memory extraction, for one. Held to a shorter clock than a
+ * conversation, because nobody is waiting on it and it must never become the
+ * slowest thing in a request.
+ */
+async function complete({ messages, json, maxTokens, timeoutMs }) {
+  const { key, model: name, baseUrl } = config();
+
+  if (!key) throw new AriaError('unavailable', 'Aria isn’t connected to a model.');
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs || 20000);
+
+  try {
+    const body = {
+      model: name,
+      stream: false,
+      messages: messages
+    };
+
+    if (maxTokens) body.max_tokens = maxTokens;
+    if (json) body.response_format = { type: 'json_object' };
+
+    const response = await fetch(`${baseUrl}/chat/completions`, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${key}`
+      },
+      body: JSON.stringify(body)
+    });
+
+    if (!response.ok) {
+      const text = await response.text().catch(() => '');
+      throw describeFailure(response.status, text.slice(0, 500));
+    }
+
+    const data = await response.json();
+    const choice = data.choices && data.choices[0];
+
+    return (choice && choice.message && choice.message.content) || '';
+  } catch (error) {
+    if (error instanceof AriaError) throw error;
+    if (error && error.name === 'AbortError') {
+      throw new AriaError('timeout', 'That took too long.', error);
+    }
+    throw new AriaError('unknown', 'Something went wrong.', error);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+module.exports = { stream, complete, available, model, AriaError };

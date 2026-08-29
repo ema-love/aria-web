@@ -15,6 +15,7 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 
 const users = require('../users');
+const memory = require('../memory');
 const { requireAuth } = require('../middleware/requireAuth');
 const {
   validateName,
@@ -25,10 +26,39 @@ const {
 
 const router = express.Router();
 
+/**
+ * Types worth surfacing on Home, in the order Aria would mention them.
+ * A sticking point is not among them: nobody wants to be greeted with what
+ * they are worst at.
+ */
+const HIGHLIGHT_TYPES = ['project', 'skill', 'goal'];
+
+/**
+ * A couple of things Aria remembers, for Home to draw on.
+ *
+ * Sent with the profile rather than fetched separately, because it is three
+ * short rows and Home is the only thing that reads them. Low-confidence
+ * memories are left out: a guess has no business in a greeting.
+ */
+function highlights(userId) {
+  return memory
+    .list(userId)
+    .filter(
+      (m) => HIGHLIGHT_TYPES.indexOf(m.memory_type) !== -1 && m.confidence !== 'low'
+    )
+    .sort(
+      (a, b) =>
+        HIGHLIGHT_TYPES.indexOf(a.memory_type) - HIGHLIGHT_TYPES.indexOf(b.memory_type)
+    )
+    .slice(0, 2)
+    .map((m) => ({ memory_type: m.memory_type, content: m.content }));
+}
+
 function payload(userRow) {
   return {
     user: users.publicUser(userRow),
-    profile: users.readProfile(userRow.id)
+    profile: users.readProfile(userRow.id),
+    highlights: highlights(userRow.id)
   };
 }
 

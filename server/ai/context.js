@@ -97,16 +97,56 @@ function recent(messages) {
   return kept.reverse();
 }
 
+const CONFIDENCE_WORDS = {
+  high: 'they said this plainly',
+  medium: 'strongly implied',
+  low: 'a reading that may be wrong'
+};
+
 /**
- * The full request payload: instructions, who they are, then the conversation.
- * `history` must already include the message being answered.
+ * What Aria remembers, with how sure she is of each.
+ *
+ * The confidence is carried through rather than dropped, so she can hold
+ * something lightly instead of stating a guess back as a fact.
  */
-function build({ user, profile, history }) {
-  return [
-    { role: 'system', content: ARIA_INSTRUCTIONS },
-    { role: 'system', content: `About the person you are talking to:\n\n${describe(user, profile)}` },
-    ...recent(history).map((m) => ({ role: m.role, content: m.content }))
-  ];
+function recall(memories) {
+  if (!memories || !memories.length) return null;
+
+  const lines = memories.map(
+    (m) => `- ${m.content} (${CONFIDENCE_WORDS[m.confidence] || 'uncertain'})`
+  );
+
+  return (
+    'What you remember about them from earlier conversations. These are not ' +
+    'from this conversation, so bring one up only when it is actually useful, ' +
+    'and never recite the list back at them. Anything marked as uncertain is ' +
+    'yours to check, not to assert:\n\n' +
+    lines.join('\n')
+  );
 }
 
-module.exports = { build, describe, recent, HISTORY_BUDGET_CHARS, HISTORY_MAX_MESSAGES };
+/**
+ * The full request payload: instructions, who they are, what she remembers,
+ * then the conversation. `history` must already include the message being
+ * answered.
+ */
+function build({ user, profile, history, memories }) {
+  const messages = [
+    { role: 'system', content: ARIA_INSTRUCTIONS },
+    { role: 'system', content: `About the person you are talking to:\n\n${describe(user, profile)}` }
+  ];
+
+  const remembered = recall(memories);
+  if (remembered) messages.push({ role: 'system', content: remembered });
+
+  return messages.concat(recent(history).map((m) => ({ role: m.role, content: m.content })));
+}
+
+module.exports = {
+  build,
+  describe,
+  recall,
+  recent,
+  HISTORY_BUDGET_CHARS,
+  HISTORY_MAX_MESSAGES
+};

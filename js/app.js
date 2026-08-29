@@ -163,6 +163,7 @@
   var catalogue = null;
   var account = null;
   var profile = null;
+  var highlights = [];
 
   /* ---- Catalogue lookups ---------------------------------------------- */
 
@@ -270,6 +271,31 @@
     { field: 'primary_field',       term: 'Direction',     empty: 'Still exploring' }
   ];
 
+  /**
+   * One thing Aria is carrying over from an earlier conversation.
+   *
+   * Shown as her own note rather than folded into the greeting. Memory is
+   * written about the person — "Is building a shift-swapping app" — and
+   * splicing that into a sentence addressed to them produces exactly the
+   * grammar you would expect. Presented as a note, the third person is
+   * correct, and it is honest about where it came from.
+   *
+   * One line only. Settings is where the whole of it lives.
+   */
+  function renderMemoryNote() {
+    var note = document.querySelector('[data-memory-note]');
+    if (!note) return;
+
+    var body = note.querySelector('[data-memory-note-text]');
+    if (!highlights.length || !body) {
+      note.hidden = true;
+      return;
+    }
+
+    body.textContent = highlights[0].content.replace(/\.$/, '') + '.';
+    note.hidden = false;
+  }
+
   function renderHome() {
     var line = document.querySelector('[data-greeting]');
     var aside = document.querySelector('[data-greeting-aside]');
@@ -277,6 +303,8 @@
 
     if (line) line.textContent = greetingLine();
     if (aside) aside.textContent = directionSentence() + ' ' + experienceSentence();
+
+    renderMemoryNote();
 
     if (!facts) return;
 
@@ -584,6 +612,7 @@
         .then(function (latest) {
           account = latest.user;
           profile = latest.profile;
+          highlights = latest.highlights || [];
 
           renderAccount();
           renderHome();
@@ -632,6 +661,7 @@
       catalogue = results[0];
       account = results[1].user;
       profile = results[1].profile || {};
+      highlights = results[1].highlights || [];
 
       renderAccount();
       renderHome();

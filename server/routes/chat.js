@@ -16,12 +16,35 @@ const express = require('express');
 
 const conversations = require('../conversations');
 const users = require('../users');
+const memory = require('../memory');
 const aria = require('../ai/aria');
+const extract = require('../ai/extract');
 const { requireAuth } = require('../middleware/requireAuth');
 
 const router = express.Router();
 
 const MESSAGE_MAX = 8000;
+
+/**
+ * Looks over a finished exchange for anything worth carrying forward.
+ *
+ * Deliberately not awaited: the reply has already been sent, and whether Aria
+ * noticed something is not the caller's business. Errors stop here.
+ */
+function remember(user, question, answer, conversationId, messageId) {
+  extract
+    .learn({
+      userId: user.id,
+      name: user.name,
+      userText: question,
+      ariaText: answer,
+      conversationId: conversationId,
+      messageId: messageId
+    })
+    .catch(function (error) {
+      console.error('memory extraction failed:', error && error.message);
+    });
+}
 
 /** Resolves the conversation or ends the request. Returns null when it ended. */
 function owned(req, res) {
@@ -125,6 +148,12 @@ router.post('/conversations/:id/messages', requireAuth, async (req, res) => {
   const profile = users.readProfile(req.user.id);
   const history = conversations.messages(conversation.id);
 
+  // "What do you remember about me?" wants everything; anything else wants
+  // only the part that bears on what was asked.
+  const memories = memory.retrieve(req.user.id, content, {
+    all: extract.asksAboutMemory(content)
+  });
+
   let answer = '';
 
   try {
@@ -132,6 +161,7 @@ router.post('/conversations/:id/messages', requireAuth, async (req, res) => {
       user: req.user,
       profile,
       history,
+      memories,
       signal: abort.signal
     })) {
       answer += delta;
@@ -144,6 +174,10 @@ router.post('/conversations/:id/messages', requireAuth, async (req, res) => {
 
     const saved = conversations.addMessage(conversation.id, 'assistant', answer);
     send('done', { message: saved });
+
+    // Noticing happens after the answer has gone, so it is never the reason
+    // anybody waited, and a failure to notice never costs a reply.
+    remember(req.user, content, answer, conversation.id, saved.id);
   } catch (error) {
     if (answer.trim()) {
       // She got partway. Keep what she said rather than throwing it away.
