@@ -100,17 +100,14 @@
       </nav>
 
       <div class="rail__foot">
-        <!-- Nobody is signed in yet, and Aria says so rather than
-             inventing a person. -->
-        <a class="rail__account" href="signin.html">
-          <span class="rail__avatar" aria-hidden="true">
-            <span class="aria-mark aria-mark--sm"></span>
+        <div class="rail__account">
+          <span class="rail__avatar" aria-hidden="true" data-initials></span>
+          <span class="rail__account-text">
+            <span class="rail__account-name" data-account-name>&nbsp;</span>
+            <span class="rail__account-meta" data-account-email>&nbsp;</span>
           </span>
-          <span>
-            <span class="rail__account-name">Not signed in</span>
-            <span class="rail__account-meta">Sign in to keep your place</span>
-          </span>
-        </a>
+        </div>
+        <button class="rail__signout" type="button" data-signout>Sign out</button>
       </div>
     </aside>
 
@@ -142,12 +139,8 @@
         <section class="view" id="view-home" data-view="home" tabindex="-1">
           <div class="view__inner">
             <div class="greeting">
-              <h2 class="greeting__line" data-greeting>Hello.</h2>
-              <p class="greeting__aside">
-                You&rsquo;re at the beginning of this, which happens to be the least
-                crowded part of the map. Pick a direction, or let&rsquo;s talk until one
-                shows up.
-              </p>
+              <h2 class="greeting__line" data-greeting>&nbsp;</h2>
+              <p class="greeting__aside" data-greeting-aside>&nbsp;</p>
               <div class="greeting__actions">
                 <a class="btn btn--primary" href="#/chat">Start a conversation</a>
                 <a class="btn btn--secondary" href="#/explore">Look around first</a>
@@ -184,6 +177,12 @@
                   </span>
                 </span>
               </a>
+            </div>
+
+            <p class="section-label">What Aria knows so far</p>
+            <div class="profile-card">
+              <dl class="profile-card__facts" data-profile-facts></dl>
+              <a class="link profile-card__edit" href="#/settings">Change any of this</a>
             </div>
 
             <p class="section-label">Where you left off</p>
@@ -364,36 +363,91 @@
               <h2 class="view__title">How Aria works with you.</h2>
             </div>
 
-            <div class="settings-group">
-              <div>
-                <p class="settings-group__label">Account</p>
-                <p class="settings-group__hint">Your name, your email, and how you sign in.</p>
-              </div>
-              <div class="empty">
-                <p class="empty__title">No account attached.</p>
-                <p class="empty__body">
-                  Accounts aren&rsquo;t open yet. When they are, this is where you&rsquo;ll
-                  manage yours.
-                </p>
-              </div>
-            </div>
+            <form class="settings-form" data-settings-form novalidate>
 
-            <div class="settings-group">
-              <div>
-                <p class="settings-group__label">How you learn</p>
-                <p class="settings-group__hint">
-                  Experience, goals, interests and whether you&rsquo;d rather build first
-                  or be shown first.
-                </p>
+              <div class="settings-group">
+                <div>
+                  <p class="settings-group__label">Account</p>
+                  <p class="settings-group__hint">What Aria calls you, and the address you sign in with.</p>
+                </div>
+                <div class="settings-fields">
+                  <div class="field" data-field>
+                    <label class="field__label" for="settings-name">Name</label>
+                    <input class="field__input" id="settings-name" name="name" type="text"
+                           autocomplete="name" maxlength="60"
+                           aria-describedby="settings-name-error">
+                    <p class="field__error" id="settings-name-error" data-error role="alert"></p>
+                  </div>
+
+                  <div class="field">
+                    <label class="field__label" for="settings-email">Email</label>
+                    <input class="field__input" id="settings-email" type="email" readonly
+                           aria-describedby="settings-email-hint">
+                    <p class="field__note" id="settings-email-hint">
+                      Changing the address you sign in with isn&rsquo;t something Aria can do yet.
+                    </p>
+                  </div>
+                </div>
               </div>
-              <div class="empty">
-                <p class="empty__title">Aria doesn&rsquo;t know you yet.</p>
-                <p class="empty__body">
-                  She learns this from a short conversation when you first arrive,
-                  and you can change any of it here afterwards.
-                </p>
+
+              <div class="settings-group">
+                <div>
+                  <p class="settings-group__label">Experience</p>
+                  <p class="settings-group__hint">How much of this you have done before. It only sets the height Aria pitches at.</p>
+                </div>
+                <div class="option-list" data-options="experience" data-profile-field="experience"
+                     data-select="one" role="group" aria-label="Your experience"></div>
               </div>
-            </div>
+
+              <div class="settings-group">
+                <div>
+                  <p class="settings-group__label">Goals</p>
+                  <p class="settings-group__hint">What you are here for. More than one is normal.</p>
+                </div>
+                <div class="option-grid" data-options="goals" data-profile-field="goals"
+                     data-select="many" role="group" aria-label="Your goals"></div>
+              </div>
+
+              <div class="settings-group">
+                <div>
+                  <p class="settings-group__label">Interests</p>
+                  <p class="settings-group__hint">The corners of technology you are curious about.</p>
+                </div>
+                <div class="option-groups" data-options="interests" data-profile-field="interests"
+                     data-select="many" data-grouped="true" role="group"
+                     aria-label="Fields you are curious about"></div>
+              </div>
+
+              <div class="settings-group">
+                <div>
+                  <p class="settings-group__label">How you learn</p>
+                  <p class="settings-group__hint">Whether you would rather build first or be shown first.</p>
+                </div>
+                <div class="option-list" data-options="learningPreference"
+                     data-profile-field="learning_preference" data-select="one" role="group"
+                     aria-label="How you like to be taught"></div>
+              </div>
+
+              <div class="settings-group">
+                <div>
+                  <p class="settings-group__label">Direction</p>
+                  <p class="settings-group__hint">Where you are pointed for now. Still exploring is a real answer.</p>
+                </div>
+                <div class="option-grid" data-options="primaryField" data-profile-field="primary_field"
+                     data-select="one" role="group" aria-label="Your direction"></div>
+              </div>
+
+              <div class="settings-actions">
+                <button class="btn btn--primary" type="submit">Save changes</button>
+                <p class="settings-actions__status" data-settings-status role="status" aria-live="polite"></p>
+              </div>
+
+              <p class="notice" data-settings-notice hidden>
+                <span class="notice__mark" aria-hidden="true"></span>
+                <span data-settings-notice-text></span>
+              </p>
+
+            </form>
           </div>
         </section>
 
@@ -401,6 +455,7 @@
     </div>
   </div>
 
+  <script src="../js/session.js"></script>
   <script src="../js/app.js"></script>
 </body>
 </html>

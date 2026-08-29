@@ -13,7 +13,7 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 
 const users = require('../users');
-const { requireAuth } = require('../middleware/requireAuth');
+const { currentUser } = require('../middleware/requireAuth');
 const { validateName, validateEmail, validatePassword } = require('../validate');
 
 const router = express.Router();
@@ -121,8 +121,16 @@ router.post('/signout', (req, res, next) => {
   });
 });
 
-router.get('/me', requireAuth, (req, res) => {
-  res.json(sessionPayload(req.user));
+/**
+ * Who is this, if anyone.
+ *
+ * Answers 200 with a null user rather than 401, because public pages ask this
+ * too and "nobody is signed in" is a perfectly good answer rather than a
+ * failure. Everything that actually returns private data still refuses outright.
+ */
+router.get('/me', (req, res) => {
+  const user = currentUser(req);
+  res.json(user ? sessionPayload(user) : { user: null, profile: null });
 });
 
 module.exports = router;

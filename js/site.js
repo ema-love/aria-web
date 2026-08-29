@@ -70,6 +70,32 @@
     if (history.replaceState) history.replaceState(null, '', id);
   });
 
+  /* ---- Already signed in? ---------------------------------------------
+     The landing page is public, so it renders signed-out and corrects itself
+     if it turns out somebody has an account open. A visitor who does not is
+     the common case and never sees anything change. */
+
+  var headerActions = document.querySelector('[data-header-actions]');
+
+  if (headerActions && window.Aria) {
+    window.Aria.api.get('/api/auth/me').then(
+      function (data) {
+        if (!data || !data.user) return;
+
+        var link = document.createElement('a');
+        link.className = 'btn btn--primary';
+        link.href = 'pages/' + window.Aria.homeFor(data.user);
+        link.textContent = 'Open Aria';
+
+        headerActions.textContent = '';
+        headerActions.appendChild(link);
+      },
+      function () {
+        // No server behind the page. Leave the signed-out header alone.
+      }
+    );
+  }
+
   /* ---- Footer year ---------------------------------------------------- */
 
   var year = document.querySelector('[data-year]');

@@ -1,22 +1,24 @@
 /* ==========================================================================
-   Aria — account form behaviour
+   Aria — account forms
 
-   These forms have no account behind them yet, so the one thing they must
-   absolutely never do is navigate, reload or discard what somebody typed.
-   Submission is intercepted, validated in place, and answered honestly.
+   Validation runs in the browser so nobody is told about a typo by a round
+   trip, and again on the server, which is the copy that counts. Submission is
+   always intercepted: the page never reloads and never discards what somebody
+   typed, whether the answer is a field error or a real account.
    ========================================================================== */
 
 (function () {
   'use strict';
 
-  var forms = document.querySelectorAll('[data-auth-form]');
-  if (!forms.length) return;
+  var form = document.querySelector('[data-auth-form]');
+  if (!form) return;
 
   var EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-  /* ---- Validation rules ------------------------------------------------
+  /* ---- Local rules -----------------------------------------------------
      Each returns an empty string when the value is acceptable, or the
-     sentence Aria should say when it is not. */
+     sentence Aria should say when it is not. The server has its own copy;
+     these exist to answer faster, not to be trusted. */
 
   var rules = {
     name: function (value) {
@@ -42,6 +44,13 @@
     }
   };
 
+  var inputs = Array.prototype.slice.call(form.querySelectorAll('[data-validate]'));
+  var submit = form.querySelector('button[type="submit"]');
+  var submitLabel = submit ? submit.textContent : '';
+  var notice = form.querySelector('[data-auth-notice]');
+  var noticeText = form.querySelector('[data-auth-notice-text]');
+  var mode = form.dataset.authForm === 'signup' ? 'signup' : 'signin';
+
   function fieldOf(input) {
     return input.closest('[data-field]');
   }
@@ -58,54 +67,90 @@
 
   function validate(input) {
     var rule = rules[input.dataset.validate];
-    if (!rule) return '';
-    return rule(input.value, input);
+    return rule ? rule(input.value, input) : '';
   }
 
-  forms.forEach(function (form) {
-    var inputs = Array.prototype.slice.call(form.querySelectorAll('[data-validate]'));
-    var notice = form.querySelector('[data-auth-notice]');
-    var noticeText = form.querySelector('[data-auth-notice-text]');
+  function say(message) {
+    if (!notice || !noticeText) return;
+    noticeText.textContent = message;
+    notice.hidden = !message;
+  }
+
+  function busy(isBusy) {
+    if (!submit) return;
+    submit.disabled = isBusy;
+    submit.textContent = isBusy ? 'One moment…' : submitLabel;
+  }
+
+  /** Puts server-side field errors onto the fields they belong to. */
+  function applyServerErrors(errors) {
+    var handled = false;
 
     inputs.forEach(function (input) {
-      // Check on the way out, so nobody is corrected mid-word.
-      input.addEventListener('blur', function () {
-        showError(input, validate(input));
-      });
-
-      // Once a field is flagged, clear the flag as soon as it is fixed.
-      input.addEventListener('input', function () {
-        var field = fieldOf(input);
-        if (field && field.classList.contains('field--invalid')) {
-          showError(input, validate(input));
-        }
-      });
-    });
-
-    form.addEventListener('submit', function (event) {
-      // Non-negotiable: the page does not reload and the URL does not change.
-      event.preventDefault();
-
-      var firstInvalid = null;
-
-      inputs.forEach(function (input) {
-        var message = validate(input);
+      var message = errors[input.name];
+      if (message) {
         showError(input, message);
-        if (message && !firstInvalid) firstInvalid = input;
-      });
-
-      if (firstInvalid) {
-        if (notice) notice.hidden = true;
-        firstInvalid.focus();
-        return;
-      }
-
-      if (notice && noticeText) {
-        noticeText.textContent =
-          'Everything here checks out. Aria can’t open accounts yet, so nothing ' +
-          'was sent anywhere — your details are still only on this page.';
-        notice.hidden = false;
+        if (!handled) {
+          input.focus();
+          handled = true;
+        }
       }
     });
+
+    return handled;
+  }
+
+  inputs.forEach(function (input) {
+    // Check on the way out, so nobody is corrected mid-word.
+    input.addEventListener('blur', function () {
+      showError(input, validate(input));
+    });
+
+    // Once a field is flagged, clear the flag as soon as it is fixed.
+    input.addEventListener('input', function () {
+      var field = fieldOf(input);
+      if (field && field.classList.contains('field--invalid')) {
+        showError(input, validate(input));
+      }
+    });
+  });
+
+  form.addEventListener('submit', function (event) {
+    // Non-negotiable: the page does not reload and the URL does not change.
+    event.preventDefault();
+
+    var firstInvalid = null;
+
+    inputs.forEach(function (input) {
+      var message = validate(input);
+      showError(input, message);
+      if (message && !firstInvalid) firstInvalid = input;
+    });
+
+    if (firstInvalid) {
+      say('');
+      firstInvalid.focus();
+      return;
+    }
+
+    var payload = { email: form.email.value.trim(), password: form.password.value };
+    if (mode === 'signup') payload.name = form.name.value.trim();
+
+    say('');
+    busy(true);
+
+    window.Aria.api
+      .post('/api/auth/' + mode, payload)
+      .then(function (data) {
+        // Straight into onboarding for a new account, or back to wherever
+        // an existing one left off.
+        window.location.href = window.Aria.homeFor(data.user);
+      })
+      .catch(function (error) {
+        busy(false);
+
+        var placed = applyServerErrors(error.errors || {});
+        if (!placed) say(error.message);
+      });
   });
 })();

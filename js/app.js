@@ -148,18 +148,412 @@
     grow(field);
   });
 
-  /* ---- Time-aware greeting --------------------------------------------
-     Read from the browser clock. Once Aria knows a name it goes here too. */
+  /* ==================================================================== *
+   * Who Aria is talking to
+   *
+   * The shell is served only to signed-in people, so this is a fetch of
+   * detail rather than a permission check — the server already refused
+   * anyone who had no business here.
+   * ==================================================================== */
 
-  var greeting = document.querySelector('[data-greeting]');
+  var api = window.Aria.api;
 
-  if (greeting) {
-    var hour = new Date().getHours();
-    var part = 'evening';
+  var catalogue = null;
+  var account = null;
+  var profile = null;
 
-    if (hour < 12) part = 'morning';
-    else if (hour < 18) part = 'afternoon';
+  /* ---- Catalogue lookups ---------------------------------------------- */
 
-    greeting.textContent = 'Good ' + part + '.';
+  var LIST_FOR = {
+    experience: 'experience',
+    goals: 'goals',
+    interests: 'interests',
+    learning_preference: 'learningPreference',
+    primary_field: 'primaryField'
+  };
+
+  function labelOf(field, id) {
+    if (!catalogue || !id) return '';
+
+    var list = catalogue[LIST_FOR[field]] || [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === id) return list[i].label;
+    }
+    return '';
   }
+
+  function labelsOf(field, ids) {
+    return (ids || [])
+      .map(function (id) { return labelOf(field, id); })
+      .filter(Boolean);
+  }
+
+  /** Joins a list the way a person would say it out loud. */
+  function sentenceList(items, limit) {
+    var list = items.slice(0, limit || items.length);
+    var extra = items.length - list.length;
+
+    var text =
+      list.length <= 1
+        ? list.join('')
+        : list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1];
+
+    if (extra > 0) text += ', plus ' + extra + ' more';
+    return text;
+  }
+
+  /* ---- Home ------------------------------------------------------------
+     Personalisation here is deterministic: the same profile always produces
+     the same sentence. Aria is reading back what she was told, not guessing. */
+
+  function greetingLine() {
+    var part = window.Aria.partOfDay();
+    var name = window.Aria.firstName(account.name);
+    return name ? 'Good ' + part + ', ' + name + '.' : 'Good ' + part + '.';
+  }
+
+  function directionSentence() {
+    var direction = profile.primary_field;
+
+    if (direction && direction !== 'still-exploring') {
+      return 'You’re pointed at ' + labelOf('primary_field', direction) +
+             ' right now — the rest of the map stays open anyway.';
+    }
+
+    var interests = labelsOf('interests', profile.interests).filter(function (label) {
+      return label !== "I'm not sure yet";
+    });
+
+    if (interests.length) {
+      return sentenceList(interests, 2) + ' caught your eye. Worth finding out ' +
+             'what ' + (interests.length === 1 ? 'it is' : 'they are') + ' actually like.';
+    }
+
+    return 'You haven’t picked a direction yet, which is the least crowded ' +
+           'part of the map and a perfectly good place to stand.';
+  }
+
+  function experienceSentence() {
+    switch (profile.experience) {
+      case 'new':
+        return 'Starting from nothing is a real starting point, and a common one.';
+      case 'beginner':
+        return 'You’ve made a start. We build on that rather than around it.';
+      case 'some':
+        return 'Some of it clicks already. We’ll go after the parts that don’t.';
+      case 'intermediate':
+        return 'You can build things. Let’s go after the gaps you already suspect.';
+      case 'advanced':
+        return 'You know your way around. Tell me what you’re actually after.';
+      default:
+        return 'Tell me a little about where you’re starting and I’ll pitch things better.';
+    }
+  }
+
+  var FACTS = [
+    { field: 'experience',          term: 'Experience',    empty: 'Not said yet' },
+    { field: 'goals',               term: 'Here for',      empty: 'Nothing named yet', many: true },
+    { field: 'interests',           term: 'Curious about', empty: 'Nothing marked yet', many: true, limit: 5 },
+    { field: 'learning_preference', term: 'Prefers',       empty: 'No preference given' },
+    { field: 'primary_field',       term: 'Direction',     empty: 'Still exploring' }
+  ];
+
+  function renderHome() {
+    var line = document.querySelector('[data-greeting]');
+    var aside = document.querySelector('[data-greeting-aside]');
+    var facts = document.querySelector('[data-profile-facts]');
+
+    if (line) line.textContent = greetingLine();
+    if (aside) aside.textContent = directionSentence() + ' ' + experienceSentence();
+
+    if (!facts) return;
+
+    facts.textContent = '';
+
+    FACTS.forEach(function (fact) {
+      var value = fact.many
+        ? sentenceList(labelsOf(fact.field, profile[fact.field]), fact.limit)
+        : labelOf(fact.field, profile[fact.field]);
+
+      var dt = document.createElement('dt');
+      dt.textContent = fact.term;
+
+      var dd = document.createElement('dd');
+      dd.textContent = value || fact.empty;
+      if (!value) dd.className = 'is-empty';
+
+      facts.appendChild(dt);
+      facts.appendChild(dd);
+    });
+  }
+
+  function renderAccount() {
+    var initials = document.querySelector('[data-initials]');
+    var name = document.querySelector('[data-account-name]');
+    var email = document.querySelector('[data-account-email]');
+
+    if (initials) {
+      initials.textContent = (window.Aria.firstName(account.name)[0] || 'A').toUpperCase();
+    }
+    if (name) name.textContent = account.name;
+    if (email) {
+      email.textContent = account.email;
+      email.title = account.email;
+    }
+  }
+
+  /* ---- Settings --------------------------------------------------------
+     The same option control onboarding uses, rendered from the same
+     catalogue, over a working copy that only reaches the server on Save. */
+
+  var draft = {};
+  var settingsForm = document.querySelector('[data-settings-form]');
+
+  /** Options that mean "none of the above" and so clear everything else. */
+  var EXCLUSIVE = { interests: ['not-sure'] };
+
+  function optionButton(option) {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'option' + (option.hint ? '' : ' option--chip');
+    button.dataset.value = option.id;
+    button.setAttribute('aria-pressed', 'false');
+
+    var text = document.createElement('span');
+    text.className = 'option__text';
+
+    var label = document.createElement('span');
+    label.className = 'option__label';
+    label.textContent = option.label;
+    text.appendChild(label);
+
+    if (option.hint) {
+      var hint = document.createElement('span');
+      hint.className = 'option__hint';
+      hint.textContent = option.hint;
+      text.appendChild(hint);
+    }
+
+    var tick = document.createElement('span');
+    tick.className = 'option__tick';
+    tick.setAttribute('aria-hidden', 'true');
+
+    button.appendChild(text);
+    button.appendChild(tick);
+    return button;
+  }
+
+  function renderOptionGroup(container) {
+    var list = catalogue[container.dataset.options] || [];
+    container.textContent = '';
+
+    if (container.dataset.grouped !== 'true') {
+      list.forEach(function (option) {
+        container.appendChild(optionButton(option));
+      });
+      return;
+    }
+
+    var order = [];
+    var byGroup = {};
+
+    list.forEach(function (option) {
+      var group = option.group || 'Other';
+      if (!byGroup[group]) {
+        byGroup[group] = [];
+        order.push(group);
+      }
+      byGroup[group].push(option);
+    });
+
+    order.forEach(function (groupName) {
+      var wrapper = document.createElement('div');
+      wrapper.className = 'option-group';
+
+      var heading = document.createElement('p');
+      heading.className = 'option-group__label';
+      heading.textContent = groupName;
+      wrapper.appendChild(heading);
+
+      var grid = document.createElement('div');
+      grid.className = 'option-grid';
+      byGroup[groupName].forEach(function (option) {
+        grid.appendChild(optionButton(option));
+      });
+
+      wrapper.appendChild(grid);
+      container.appendChild(wrapper);
+    });
+  }
+
+  function syncOptionGroup(container) {
+    var field = container.dataset.profileField;
+    var value = draft[field];
+    var chosen = Array.isArray(value) ? value : value ? [value] : [];
+
+    container.querySelectorAll('.option').forEach(function (button) {
+      button.setAttribute(
+        'aria-pressed',
+        chosen.indexOf(button.dataset.value) === -1 ? 'false' : 'true'
+      );
+    });
+  }
+
+  function settingsGroups() {
+    return settingsForm
+      ? Array.prototype.slice.call(settingsForm.querySelectorAll('[data-profile-field]'))
+      : [];
+  }
+
+  function loadDraft() {
+    draft = {
+      experience: profile.experience || null,
+      goals: (profile.goals || []).slice(),
+      interests: (profile.interests || []).slice(),
+      learning_preference: profile.learning_preference || null,
+      primary_field: profile.primary_field || null
+    };
+
+    if (!settingsForm) return;
+
+    settingsForm.elements.name.value = account.name;
+    settingsForm.querySelector('#settings-email').value = account.email;
+
+    settingsGroups().forEach(syncOptionGroup);
+  }
+
+  function toggleOption(container, value) {
+    var field = container.dataset.profileField;
+
+    if (container.dataset.select === 'one') {
+      draft[field] = draft[field] === value ? null : value;
+    } else {
+      var chosen = Array.isArray(draft[field]) ? draft[field].slice() : [];
+      var exclusive = EXCLUSIVE[container.dataset.options] || [];
+      var at = chosen.indexOf(value);
+
+      if (at === -1) {
+        chosen = exclusive.indexOf(value) === -1
+          ? chosen.filter(function (id) { return exclusive.indexOf(id) === -1; })
+          : [];
+        chosen.push(value);
+      } else {
+        chosen.splice(at, 1);
+      }
+
+      draft[field] = chosen;
+    }
+
+    syncOptionGroup(container);
+  }
+
+  function settingsStatus(message) {
+    var status = document.querySelector('[data-settings-status]');
+    if (!status) return;
+
+    status.textContent = message || '';
+    status.classList.toggle('is-visible', Boolean(message));
+  }
+
+  function settingsSay(message) {
+    var box = document.querySelector('[data-settings-notice]');
+    var text = document.querySelector('[data-settings-notice-text]');
+    if (!box || !text) return;
+
+    text.textContent = message || '';
+    box.hidden = !message;
+  }
+
+  function nameError(message) {
+    var field = settingsForm.querySelector('[data-field]');
+    var slot = settingsForm.querySelector('[data-error]');
+    if (!field || !slot) return;
+
+    field.classList.toggle('field--invalid', Boolean(message));
+    slot.textContent = message || '';
+  }
+
+  if (settingsForm) {
+    settingsForm.addEventListener('click', function (event) {
+      var button = event.target.closest('.option');
+      if (!button) return;
+
+      var container = button.closest('[data-profile-field]');
+      if (container) toggleOption(container, button.dataset.value);
+    });
+
+    settingsForm.addEventListener('submit', function (event) {
+      event.preventDefault();
+
+      var submit = settingsForm.querySelector('button[type="submit"]');
+      var name = settingsForm.elements.name.value.trim();
+
+      nameError('');
+      settingsSay('');
+
+      if (name.length < 2) {
+        nameError('Aria needs something to call you.');
+        settingsForm.elements.name.focus();
+        return;
+      }
+
+      submit.disabled = true;
+      settingsStatus('Saving…');
+
+      Promise.all([api.patch('/api/account', { name: name }), api.patch('/api/profile', draft)])
+        .then(function (results) {
+          var latest = results[1];
+          account = latest.user;
+          profile = latest.profile;
+
+          renderAccount();
+          renderHome();
+          loadDraft();
+
+          settingsStatus('Saved');
+          setTimeout(function () { settingsStatus(''); }, 2400);
+        })
+        .catch(function (error) {
+          settingsStatus('');
+          if (error.errors && error.errors.name) nameError(error.errors.name);
+          else settingsSay(error.message);
+        })
+        .then(function () {
+          submit.disabled = false;
+        });
+    });
+  }
+
+  /* ---- Sign out --------------------------------------------------------- */
+
+  document.addEventListener('click', function (event) {
+    if (!event.target.closest('[data-signout]')) return;
+    window.Aria.signOut().catch(function () {
+      // Even if the request fails, the session is no use to anyone here.
+      window.location.href = '/';
+    });
+  });
+
+  /* ---- Start ------------------------------------------------------------ */
+
+  Promise.all([api.get('/api/options'), api.get('/api/profile')])
+    .then(function (results) {
+      catalogue = results[0];
+      account = results[1].user;
+      profile = results[1].profile || {};
+
+      renderAccount();
+      renderHome();
+
+      settingsGroups().forEach(renderOptionGroup);
+      loadDraft();
+    })
+    .catch(function (error) {
+      // The session expired underneath an open tab.
+      if (error.status === 401) {
+        window.location.href = '/pages/signin.html';
+        return;
+      }
+      settingsSay(error.message);
+    });
 })();

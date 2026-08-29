@@ -1,0 +1,135 @@
+/* ==========================================================================
+   Aria — onboarding
+   A short conversation, one question to a screen, with a sticky header and
+   footer so the way forward is always in the same place.
+   ========================================================================== */
+
+.onboarding-body {
+  background: var(--cream);
+}
+
+.onboarding {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* --------------------------------------------------------------------------
+   Header
+   -------------------------------------------------------------------------- */
+
+.onboarding__header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--cream);
+}
+
+.onboarding__header-inner {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  min-height: var(--header-h);
+  padding-inline: clamp(1.25rem, 0.6rem + 1.4vw, 2rem);
+}
+
+.onboarding__saved {
+  margin-left: auto;
+  font-size: var(--fs-xs);
+  color: var(--ink-faint);
+  opacity: 0;
+  transition: opacity var(--t-base) var(--ease);
+}
+
+.onboarding__saved.is-visible { opacity: 1; }
+
+/* --------------------------------------------------------------------------
+   Steps
+   -------------------------------------------------------------------------- */
+
+.onboarding__main {
+  flex: 1;
+  width: min(100% - 2.5rem, 46rem);
+  margin-inline: auto;
+  /* Clears the sticky footer, so the last row of chips is never hidden
+     underneath it on a short screen. */
+  padding-block: clamp(2.5rem, 1rem + 5vw, 5rem) 7rem;
+}
+
+.step { display: none; }
+
+.step.is-active {
+  display: block;
+  animation: step-in var(--t-base) var(--ease-out) both;
+}
+
+.step:focus,
+.step:focus-visible { outline: none; }
+
+@keyframes step-in {
+  from { opacity: 0; transform: translateY(0.75rem); }
+  to   { opacity: 1; transform: none; }
+}
+
+.step__eyebrow { color: var(--ink-faint); }
+
+.step__question {
+  margin-top: var(--s-4);
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 1.15rem + 1.9vw, 2.5rem);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.032em;
+  color: var(--ink);
+  max-width: 16em;
+}
+
+.step__aside {
+  margin-top: var(--s-4);
+  margin-bottom: var(--s-8);
+  font-size: var(--fs-lead);
+  line-height: var(--lh-body);
+  color: var(--ink-muted);
+  max-width: 46ch;
+}
+
+.onboarding__notice { margin-top: var(--s-6); }
+
+/* --------------------------------------------------------------------------
+   Footer
+   -------------------------------------------------------------------------- */
+
+.onboarding__footer {
+  position: sticky;
+  bottom: 0;
+  background: rgba(241, 237, 227, 0.92);
+  backdrop-filter: saturate(1.4) blur(12px);
+  border-top: 1px solid var(--line-soft);
+}
+
+.onboarding__footer-inner {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  width: min(100% - 2.5rem, 46rem);
+  margin-inline: auto;
+  padding-block: var(--s-4);
+}
+
+.onboarding__hint {
+  flex: 1;
+  text-align: center;
+  font-size: var(--fs-xs);
+  color: var(--ink-faint);
+}
+
+/* Back is invisible on the first step but still holds its space, so the
+   footer does not shuffle when it appears. */
+.onboarding__footer [data-back][hidden] {
+  display: inline-flex;
+  visibility: hidden;
+}
+
+@media (max-width: 34rem) {
+  .onboarding__hint { display: none; }
+}

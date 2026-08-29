@@ -6,29 +6,38 @@ Aria is a technology exploration, learning and building companion — a place to
 work out which part of tech is yours, understand it properly, and make something
 real with it.
 
-This repository is the front end of that product, written in plain HTML, CSS and
-JavaScript. No frameworks, no build step, no bundler, no CSS toolkit.
+The front end is plain HTML, CSS and JavaScript. No framework, no bundler, no
+build step: the files in this repository are the files the browser receives.
+Behind it sits a small Express server and a SQLite database.
 
 ---
 
 ## Running it
 
-There is nothing to install and nothing to compile. Any static file server will
-do:
+**Requirements:** Node.js 18 or newer. Nothing else — `better-sqlite3` ships a
+prebuilt binary for common platforms and compiles from source otherwise.
 
 ```bash
-# from the repository root
-python3 -m http.server 8000
+npm install
+cp .env.example .env      # then edit it, see below
+npm start
 ```
 
-Then open <http://localhost:8000>.
+Then open <http://localhost:3000>.
 
-Opening `index.html` directly from the filesystem mostly works, but a server is
-recommended so that relative paths and the web font behave exactly as they will
-in production.
+The database file is created on first run; there is no separate migration step.
+`npm run dev` does the same thing with `node --watch`.
 
-**Requirements:** a current version of Chrome, Safari, Firefox or Edge. No
-Node.js is required to run the site.
+### Environment
+
+Copy `.env.example` to `.env`. It is not committed and should never be.
+
+| Variable | What it does |
+| --- | --- |
+| `PORT` | Port to listen on. Defaults to `3000`. |
+| `SESSION_SECRET` | Signs the session cookie. Generate one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. **Required in production** — the server refuses to start without it. In development a throwaway is generated per run, which signs everyone out on restart. |
+| `NODE_ENV` | `production` turns on secure cookies, asset caching and hides internal error detail. |
+| `DATABASE_PATH` | Where the SQLite file lives, relative to the project root. Defaults to `data/aria.db`. |
 
 ---
 
@@ -42,32 +51,109 @@ aria-web/
 ├── pages/
 │   ├── signup.html       Create an account
 │   ├── signin.html       Sign in
-│   └── app.html          Application shell (Home, Chat, Explore, Learn,
-│                         Build, Progress, Projects, Settings)
+│   ├── onboarding.html   The five questions Aria starts with
+│   ├── app.html          Application shell (Home, Chat, Explore, Learn,
+│   │                     Build, Progress, Projects, Settings)
+│   ├── not-found.html    Nothing at this address
+│   └── error.html        Something broke on our side
 │
 ├── css/
 │   ├── reset.css         Small opinionated baseline
 │   ├── fonts.css         @font-face for the two self-hosted typefaces
 │   ├── variables.css     Design tokens — colour, type, space, radius, motion
-│   ├── components.css    Shared pieces: buttons, fields, cards, empty states
-│   ├── style.css         Public site — landing and account screens
+│   ├── components.css    Shared pieces: buttons, fields, options, empty states
+│   ├── style.css         Public site — landing, account and message screens
+│   ├── onboarding.css    Onboarding layout
 │   └── app.css           Application shell — rail, top bar, views
 │
 ├── js/
+│   ├── session.js        API client shared by every page
 │   ├── site.js           Landing page: sticky header, scroll reveals, anchors
-│   ├── auth.js           Account forms: in-place validation, no navigation
-│   └── app.js            Shell: hash router, rail drawer, composer, greeting
+│   ├── auth.js           Account forms: validation and submission
+│   ├── onboarding.js     The five questions, saved as they are answered
+│   └── app.js            Shell: hash router, profile, Home, Settings
 │
+├── server/
+│   ├── server.js         Express app, static serving, page routes, sessions
+│   ├── database.js       SQLite connection and schema
+│   ├── session-store.js  Sessions kept in that same database
+│   ├── users.js          User and profile reads and writes
+│   ├── validate.js       The option catalogue and every input check
+│   ├── routes/
+│   │   ├── auth.js       signup, signin, signout, me
+│   │   └── profile.js    profile, account, complete onboarding
+│   └── middleware/
+│       └── requireAuth.js
+│
+├── data/                 SQLite file (gitignored)
 └── assets/
     ├── fonts/            Inter and Inter Tight (woff2, SIL OFL)
     ├── icons/            Wordmark and favicon
     └── images/
 ```
 
-`css/app.css` and the split of `js/` into three files are small extensions of
-the structure in the product specification. Both exist for the same reason:
-keeping the application shell's styles and behaviour separate from the public
-site's makes each file short enough to read in one sitting.
+---
+
+## API
+
+Every private route derives its user from the signed session cookie. Nothing
+accepts a user id from the client — if the browser could name the user, it could
+name somebody else's.
+
+| Route | Does |
+| --- | --- |
+| `POST /api/auth/signup` | Create an account and sign in. |
+| `POST /api/auth/signin` | Sign in. |
+| `POST /api/auth/signout` | Destroy the session. |
+| `GET /api/auth/me` | Who is this, if anyone. Answers `200` with a null user when nobody is signed in — public pages ask this too. |
+| `GET /api/options` | The catalogue of every choice Aria offers. Reference data, identical for everyone. |
+| `GET /api/profile` | The signed-in person's profile. |
+| `PATCH /api/profile` | Save part or all of it. Onboarding sends one answer at a time; Settings sends the whole form. |
+| `POST /api/profile/complete` | Mark onboarding finished. |
+| `PATCH /api/account` | Change your name. |
+
+---
+
+## Database
+
+Three tables in one SQLite file, with WAL and foreign keys on.
+
+- **users** — `id`, `name`, `email`, `password_hash`, `onboarding_completed`,
+  `created_at`, `updated_at`. Emails are stored lowercased, so a plain `UNIQUE`
+  index gives case-insensitive accounts.
+- **profiles** — one row per user: `experience`, `goals`, `interests`,
+  `learning_preference`, `primary_field`, `onboarding_step`. `goals` and
+  `interests` are JSON arrays rather than join tables; they are always written
+  through the validator, which rejects anything outside the known option lists,
+  so the column can never hold arbitrary text.
+- **sessions** — `sid`, `expires_at`, `data`. Sessions live in the same file as
+  everything else, so restarting the server does not sign anybody out.
+
+---
+
+## Security notes
+
+- Passwords are hashed with bcrypt at cost 12 and never leave the server in any
+  form. `password_hash` is not part of any response shape.
+- The session id is regenerated on sign-in, so an id planted before
+  authentication cannot survive it.
+- A wrong address and a wrong password give the same answer after roughly the
+  same amount of work, so responses cannot be used to discover which addresses
+  have accounts.
+- The session cookie is `httpOnly` (unreadable from JavaScript), `sameSite=lax`
+  (which blocks cross-site form posts, so no CSRF token is needed) and `secure`
+  in production.
+- Static files are mounted directory by directory rather than at the project
+  root, so `server/`, `data/`, `node_modules/` and `.env` are not reachable over
+  HTTP.
+- Request bodies are capped at 32 KB. Every write is validated server-side
+  against the option catalogue; the browser's copy of the rules is a convenience,
+  never an authority.
+- Signed-out visitors to the workspace are redirected to sign in, and an
+  unfinished profile is redirected to onboarding, before any page is served.
+
+Known gaps, for a later hardening pass: there is no rate limit on sign-in
+attempts, and no password reset.
 
 ---
 
@@ -99,8 +185,7 @@ are no gradients, glows or glass surfaces anywhere in the stylesheet.
 
 Aria is represented by a soft lime tile, not a robot and not a sparkle. The same
 mark carries her state: `data-state="listening"` breathes, `data-state="thinking"`
-slowly changes shape. Both animations stop entirely under
-`prefers-reduced-motion: reduce`.
+slowly changes shape. Both stop entirely under `prefers-reduced-motion: reduce`.
 
 ---
 
@@ -114,31 +199,26 @@ Every view stays in the DOM. Navigating toggles which one is visible and nothing
 else, so scroll position, typed text and any other in-page state survive moving
 between sections and coming back.
 
-Forms are held in place deliberately:
-
-- the account forms call `preventDefault()` on submit, validate in place, and
-  answer with an inline notice — the URL never changes and nothing typed is lost;
-- forms inside the shell are marked `data-inert-form` and never submit, so a
-  stray Enter keypress cannot reload the page.
+Forms are held in place deliberately: they call `preventDefault()`, validate,
+submit over `fetch`, and answer in place. The page never reloads and nothing
+typed is lost, whether the answer is a field error or a new account.
 
 ---
 
 ## What works today
 
-- The complete landing page, both account screens and the application shell.
-- Client-side validation on the account forms.
-- Hash routing, a responsive rail that becomes a drawer, keyboard navigation,
-  focus management and a time-aware greeting.
+- The landing page, both account screens and the application shell.
+- Real accounts: sign up, sign in, sign out, sessions that survive a restart.
+- Onboarding, saved answer by answer — leaving halfway through and coming back
+  tomorrow resumes on the same question.
+- A Home that greets you by name and reads your profile back to you, and a
+  Settings page where every part of it can be changed.
 
 ## What does not work yet
 
-Aria's conversation, accounts, onboarding, the Explore map, learning paths,
-progress and the build workspace are not implemented. Nowhere in the interface
-pretends otherwise — each of those areas shows an honest empty state describing
-what will live there.
-
-There is no backend and no database in this repository yet, so nothing entered
-into a form is stored or sent anywhere.
+Aria's conversation, the Explore map, learning paths, progress and the build
+workspace are not implemented. Nowhere in the interface pretends otherwise —
+each of those areas shows an honest empty state describing what will live there.
 
 ---
 
@@ -146,8 +226,9 @@ into a form is stored or sent anywhere.
 
 - Semantic landmarks, a skip link, and one `h1` per page.
 - Visible focus rings on every interactive element, via `:focus-visible`.
-- Rail state exposed through `aria-expanded` and `aria-current`; validation
-  errors announced through `role="alert"` and `aria-invalid`.
+- Rail state exposed through `aria-expanded` and `aria-current`; option controls
+  through `aria-pressed`; validation errors through `role="alert"` and
+  `aria-invalid`; save confirmations through `aria-live`.
 - Full support for `prefers-reduced-motion: reduce`.
 - Layout works from wide desktop down to narrow phone widths; desktop is the
   primary experience.

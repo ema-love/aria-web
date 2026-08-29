@@ -142,7 +142,6 @@
 }
 
 .aria-mark--xs { --mark-size: 0.6875rem; }
-.aria-mark--sm { --mark-size: 0.75rem; }
 .aria-mark--lg { --mark-size: 2.25rem; }
 
 .aria-mark[data-state="listening"] { animation: aria-breathe 3.2s var(--ease) infinite; }
@@ -489,4 +488,131 @@
     opacity: 1;
     transform: none;
   }
+}
+
+/* --------------------------------------------------------------------------
+   Options
+
+   The single control Aria uses whenever she asks a question: onboarding and
+   Settings share it. A button, not a checkbox, because the selected state is
+   the whole design — but it still reports itself through aria-pressed.
+   -------------------------------------------------------------------------- */
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+  padding: 0.8rem 1rem;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  transition: background var(--t-fast) var(--ease),
+              border-color var(--t-fast) var(--ease),
+              color var(--t-fast) var(--ease),
+              transform var(--t-fast) var(--ease);
+}
+
+.option:hover {
+  background: var(--surface-raised);
+  border-color: rgba(22, 22, 19, 0.28);
+}
+
+.option:active { transform: translateY(1px); }
+
+.option[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--ink-invert);
+}
+
+.option__text { flex: 1; }
+
+.option__label {
+  display: block;
+  font-weight: 600;
+}
+
+.option__hint {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: var(--fs-xs);
+  color: var(--ink-muted);
+}
+
+.option[aria-pressed="true"] .option__hint { color: rgba(241, 237, 227, 0.66); }
+
+/* The lime tick only exists once something is chosen. */
+.option__tick {
+  width: 0.6875rem;
+  height: 0.6875rem;
+  flex: none;
+  border-radius: 38% 42% 40% 46% / 44% 38% 46% 40%;
+  background: var(--lime);
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity var(--t-fast) var(--ease), transform var(--t-base) var(--ease);
+}
+
+.option[aria-pressed="true"] .option__tick {
+  opacity: 1;
+  transform: none;
+}
+
+/* Chip variant — sized to its label, for long lists of short answers. */
+.option--chip {
+  width: auto;
+  padding: 0.55rem 0.95rem;
+  border-radius: var(--r-pill);
+  gap: 0.5rem;
+}
+
+.option--chip .option__label { font-weight: 500; }
+
+.option-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.option-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.option-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-6);
+}
+
+.option-group__label {
+  margin-bottom: 0.6rem;
+  font-size: var(--fs-eyebrow);
+  font-weight: 700;
+  letter-spacing: var(--ls-eyebrow);
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+/* --------------------------------------------------------------------------
+   Progress bar
+   -------------------------------------------------------------------------- */
+
+.progress {
+  height: 3px;
+  background: rgba(22, 22, 19, 0.1);
+  overflow: hidden;
+}
+
+.progress__bar {
+  display: block;
+  width: var(--progress, 0%);
+  height: 100%;
+  background: var(--lime-deep);
+  transition: width var(--t-slow) var(--ease-out);
 }
