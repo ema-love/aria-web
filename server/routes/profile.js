@@ -12,10 +12,16 @@
  */
 
 const express = require('express');
+const bcrypt = require('bcryptjs');
 
 const users = require('../users');
 const { requireAuth } = require('../middleware/requireAuth');
-const { validateName, validateProfilePatch, ONBOARDING_STEPS } = require('../validate');
+const {
+  validateName,
+  validateEmail,
+  validateProfilePatch,
+  ONBOARDING_STEPS
+} = require('../validate');
 
 const router = express.Router();
 
@@ -58,18 +64,74 @@ router.post('/profile/complete', requireAuth, (req, res) => {
   res.json(payload(users.findById(req.user.id)));
 });
 
-router.patch('/account', requireAuth, (req, res) => {
-  const body = req.body || {};
+/**
+ * Name and sign-in address.
+ *
+ * Changing the address you sign in with is a takeover in one step for anyone
+ * holding a live session, so it costs a password. The name does not — nobody
+ * gets into an account by changing what it is called.
+ *
+ * There is no confirmation link, because Aria has no way to send one: a
+ * pending-address flow whose email never arrives would be a worse lie than
+ * asking for the password. When mail delivery exists, verification belongs
+ * here, in front of the write.
+ */
+router.patch('/account', requireAuth, async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const errors = {};
+    const updates = {};
 
-  if (!('name' in body)) {
-    return res.status(400).json({ errors: { _: 'Nothing to save.' } });
+    if ('name' in body) {
+      const name = validateName(body.name);
+      if (name.error) errors.name = name.error;
+      else updates.name = name.value;
+    }
+
+    let newEmail = null;
+
+    if ('email' in body) {
+      const email = validateEmail(body.email);
+      if (email.error) errors.email = email.error;
+      // Same address, possibly retyped in different case. Not a change.
+      else if (email.value !== req.user.email) newEmail = email.value;
+    }
+
+    if (newEmail) {
+      const password = typeof body.current_password === 'string' ? body.current_password : '';
+
+      if (!password) {
+        errors.current_password = 'Confirm your password to change your address.';
+      } else if (!(await bcrypt.compare(password, req.user.password_hash))) {
+        errors.current_password = 'That password doesn’t match.';
+      } else {
+        // Checked only once the password is right, so a live session cannot be
+        // used to probe which addresses have accounts.
+        const taken = users.findByEmail(newEmail);
+        if (taken && taken.id !== req.user.id) {
+          errors.email = 'There is already an account on that address.';
+        } else {
+          updates.email = newEmail;
+        }
+      }
+    }
+
+    if (Object.keys(errors).length) return res.status(400).json({ errors });
+    if (!Object.keys(updates).length) {
+      return res.status(400).json({ errors: { _: 'Nothing to save.' } });
+    }
+
+    users.updateAccount(req.user.id, updates);
+    res.json(payload(users.findById(req.user.id)));
+  } catch (error) {
+    // Two people racing for the same address: the UNIQUE index settles it.
+    if (error && String(error.code).includes('SQLITE_CONSTRAINT')) {
+      return res.status(409).json({
+        errors: { email: 'There is already an account on that address.' }
+      });
+    }
+    next(error);
   }
-
-  const name = validateName(body.name);
-  if (name.error) return res.status(400).json({ errors: { name: name.error } });
-
-  users.setName(req.user.id, name.value);
-  res.json(payload(users.findById(req.user.id)));
 });
 
 module.exports = router;

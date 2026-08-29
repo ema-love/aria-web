@@ -22,6 +22,10 @@ const SQL = {
   `),
   profile: db.prepare('SELECT * FROM profiles WHERE user_id = ?'),
   setName: db.prepare('UPDATE users SET name = ?, updated_at = ? WHERE id = ?'),
+  setEmail: db.prepare('UPDATE users SET email = ?, updated_at = ? WHERE id = ?'),
+  setNameAndEmail: db.prepare(
+    'UPDATE users SET name = ?, email = ?, updated_at = ? WHERE id = ?'
+  ),
   setOnboarded: db.prepare('UPDATE users SET onboarding_completed = ?, updated_at = ? WHERE id = ?')
 };
 
@@ -94,8 +98,20 @@ function updateProfile(userId, patch) {
   return readProfile(userId);
 }
 
-function setName(userId, name) {
-  SQL.setName.run(name, now(), userId);
+/**
+ * Writes whichever of name and email were given.
+ *
+ * The caller has already validated both and confirmed the password behind an
+ * address change; this only decides which statement to run. The UNIQUE index
+ * on email is the real guard against two accounts on one address — the check
+ * in the route closes the window politely, this closes it properly.
+ */
+function updateAccount(userId, { name, email }) {
+  const ts = now();
+
+  if (name !== undefined && email !== undefined) SQL.setNameAndEmail.run(name, email, ts, userId);
+  else if (name !== undefined) SQL.setName.run(name, ts, userId);
+  else if (email !== undefined) SQL.setEmail.run(email, ts, userId);
 }
 
 function setOnboardingCompleted(userId, completed) {
@@ -119,7 +135,7 @@ module.exports = {
   findByEmail,
   readProfile,
   updateProfile,
-  setName,
+  updateAccount,
   setOnboardingCompleted,
   publicUser
 };

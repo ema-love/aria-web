@@ -623,12 +623,6 @@ html:not(.js) #view-home { display: block; }
   color: var(--ink-muted);
 }
 
-.field__input[readonly] {
-  background: var(--cream-deep);
-  color: var(--ink-muted);
-  cursor: default;
-}
-
 .settings-actions {
   position: sticky;
   bottom: 0;

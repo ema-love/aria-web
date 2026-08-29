@@ -110,7 +110,7 @@ name somebody else's.
 | `GET /api/profile` | The signed-in person's profile. |
 | `PATCH /api/profile` | Save part or all of it. Onboarding sends one answer at a time; Settings sends the whole form. |
 | `POST /api/profile/complete` | Mark onboarding finished. |
-| `PATCH /api/account` | Change your name. |
+| `PATCH /api/account` | Change your name, and your sign-in address. Changing the address requires your current password. |
 
 ---
 
@@ -140,6 +140,13 @@ Three tables in one SQLite file, with WAL and foreign keys on.
 - A wrong address and a wrong password give the same answer after roughly the
   same amount of work, so responses cannot be used to discover which addresses
   have accounts.
+- Changing the sign-in address requires the current password. It is the one
+  edit in Settings that would hand the account to somebody else in a single
+  step, so a stolen session is not enough to do it. Changing your name is not
+  gated, because nobody gets into an account by renaming it.
+- Whether a new address is already taken is only checked once the password has
+  been accepted, so a live session cannot be used to probe which addresses have
+  accounts. The `UNIQUE` index on email settles a genuine race.
 - The session cookie is `httpOnly` (unreadable from JavaScript), `sameSite=lax`
   (which blocks cross-site form posts, so no CSRF token is needed) and `secure`
   in production.
@@ -151,6 +158,11 @@ Three tables in one SQLite file, with WAL and foreign keys on.
   never an authority.
 - Signed-out visitors to the workspace are redirected to sign in, and an
   unfinished profile is redirected to onboarding, before any page is served.
+
+There is no confirmation link when the address changes, because Aria has no way
+to send one — a pending-address flow whose email never arrives would be a worse
+lie than asking for the password. When mail delivery exists, verification
+belongs in front of that write, in `PATCH /api/account`.
 
 Known gaps, for a later hardening pass: there is no rate limit on sign-in
 attempts, and no password reset.
@@ -212,7 +224,8 @@ typed is lost, whether the answer is a field error or a new account.
 - Onboarding, saved answer by answer — leaving halfway through and coming back
   tomorrow resumes on the same question.
 - A Home that greets you by name and reads your profile back to you, and a
-  Settings page where every part of it can be changed.
+  Settings page where every part of it can be changed — including the address
+  you sign in with, behind your password.
 
 ## What does not work yet
 

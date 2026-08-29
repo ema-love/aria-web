@@ -371,7 +371,7 @@
                   <p class="settings-group__hint">What Aria calls you, and the address you sign in with.</p>
                 </div>
                 <div class="settings-fields">
-                  <div class="field" data-field>
+                  <div class="field" data-field="name">
                     <label class="field__label" for="settings-name">Name</label>
                     <input class="field__input" id="settings-name" name="name" type="text"
                            autocomplete="name" maxlength="60"
@@ -379,13 +379,26 @@
                     <p class="field__error" id="settings-name-error" data-error role="alert"></p>
                   </div>
 
-                  <div class="field">
+                  <div class="field" data-field="email">
                     <label class="field__label" for="settings-email">Email</label>
-                    <input class="field__input" id="settings-email" type="email" readonly
-                           aria-describedby="settings-email-hint">
-                    <p class="field__note" id="settings-email-hint">
-                      Changing the address you sign in with isn&rsquo;t something Aria can do yet.
+                    <input class="field__input" id="settings-email" name="email" type="email"
+                           inputmode="email" autocomplete="email" maxlength="254"
+                           aria-describedby="settings-email-error">
+                    <p class="field__error" id="settings-email-error" data-error role="alert"></p>
+                  </div>
+
+                  <!-- Only asked for once the address actually changes: it is
+                       the one edit here that could hand the account to someone
+                       else, so it costs a password. -->
+                  <div class="field" data-field="current_password" data-password-gate hidden>
+                    <label class="field__label" for="settings-password">Current password</label>
+                    <input class="field__input" id="settings-password" name="current_password"
+                           type="password" autocomplete="current-password"
+                           aria-describedby="settings-password-hint settings-password-error">
+                    <p class="field__note" id="settings-password-hint">
+                      Changing the address you sign in with needs your password.
                     </p>
+                    <p class="field__error" id="settings-password-error" data-error role="alert"></p>
                   </div>
                 </div>
               </div>

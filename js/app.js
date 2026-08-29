@@ -312,6 +312,8 @@
   /** Options that mean "none of the above" and so clear everything else. */
   var EXCLUSIVE = { interests: ['not-sure'] };
 
+  var EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
   function optionButton(option) {
     var button = document.createElement('button');
     button.type = 'button';
@@ -417,7 +419,9 @@
     if (!settingsForm) return;
 
     settingsForm.elements.name.value = account.name;
-    settingsForm.querySelector('#settings-email').value = account.email;
+    settingsForm.elements.email.value = account.email;
+    settingsForm.elements.current_password.value = '';
+    syncPasswordGate();
 
     settingsGroups().forEach(syncOptionGroup);
   }
@@ -464,13 +468,43 @@
     box.hidden = !message;
   }
 
-  function nameError(message) {
-    var field = settingsForm.querySelector('[data-field]');
-    var slot = settingsForm.querySelector('[data-error]');
-    if (!field || !slot) return;
+  var ACCOUNT_FIELDS = ['name', 'email', 'current_password'];
+
+  function fieldError(name, message) {
+    if (!settingsForm) return;
+
+    var field = settingsForm.querySelector('[data-field="' + name + '"]');
+    if (!field) return;
+
+    var slot = field.querySelector('[data-error]');
+    var input = field.querySelector('.field__input');
 
     field.classList.toggle('field--invalid', Boolean(message));
-    slot.textContent = message || '';
+    if (input) input.setAttribute('aria-invalid', message ? 'true' : 'false');
+    if (slot) slot.textContent = message || '';
+  }
+
+  function clearFieldErrors() {
+    ACCOUNT_FIELDS.forEach(function (name) { fieldError(name, ''); });
+  }
+
+  /**
+   * The password field only exists while the address is actually different.
+   * Reverting the address puts it away again, and empties it.
+   */
+  function syncPasswordGate() {
+    if (!settingsForm) return;
+
+    var gate = settingsForm.querySelector('[data-password-gate]');
+    if (!gate) return;
+
+    var changed = settingsForm.elements.email.value.trim().toLowerCase() !== account.email;
+
+    gate.hidden = !changed;
+    if (!changed) {
+      settingsForm.elements.current_password.value = '';
+      fieldError('current_password', '');
+    }
   }
 
   if (settingsForm) {
@@ -482,27 +516,60 @@
       if (container) toggleOption(container, button.dataset.value);
     });
 
+    settingsForm.addEventListener('input', function (event) {
+      if (event.target === settingsForm.elements.email) syncPasswordGate();
+    });
+
     settingsForm.addEventListener('submit', function (event) {
       event.preventDefault();
 
       var submit = settingsForm.querySelector('button[type="submit"]');
       var name = settingsForm.elements.name.value.trim();
+      var email = settingsForm.elements.email.value.trim().toLowerCase();
+      var password = settingsForm.elements.current_password.value;
 
-      nameError('');
+      clearFieldErrors();
       settingsSay('');
 
+      // Answered here first so nobody waits on a round trip for a typo; the
+      // server checks all of it again regardless.
+      var firstBad = null;
+
       if (name.length < 2) {
-        nameError('Aria needs something to call you.');
-        settingsForm.elements.name.focus();
+        fieldError('name', 'Aria needs something to call you.');
+        firstBad = firstBad || settingsForm.elements.name;
+      }
+
+      if (!EMAIL.test(email)) {
+        fieldError('email', 'That address is missing a piece.');
+        firstBad = firstBad || settingsForm.elements.email;
+      } else if (email !== account.email && !password) {
+        fieldError('current_password', 'Confirm your password to change your address.');
+        firstBad = firstBad || settingsForm.elements.current_password;
+      }
+
+      if (firstBad) {
+        firstBad.focus();
         return;
+      }
+
+      var accountPatch = { name: name };
+      if (email !== account.email) {
+        accountPatch.email = email;
+        accountPatch.current_password = password;
       }
 
       submit.disabled = true;
       settingsStatus('Saving…');
 
-      Promise.all([api.patch('/api/account', { name: name }), api.patch('/api/profile', draft)])
-        .then(function (results) {
-          var latest = results[1];
+      // The account call goes first and alone: if the password is wrong, the
+      // profile is left untouched rather than half-saved.
+      api
+        .patch('/api/account', accountPatch)
+        .then(function () {
+          return api.patch('/api/profile', draft);
+        })
+        .then(function (latest) {
           account = latest.user;
           profile = latest.profile;
 
@@ -515,8 +582,19 @@
         })
         .catch(function (error) {
           settingsStatus('');
-          if (error.errors && error.errors.name) nameError(error.errors.name);
-          else settingsSay(error.message);
+
+          var placed = false;
+          ACCOUNT_FIELDS.forEach(function (field) {
+            var message = error.errors && error.errors[field];
+            if (!message) return;
+            fieldError(field, message);
+            if (!placed) {
+              settingsForm.elements[field].focus();
+              placed = true;
+            }
+          });
+
+          if (!placed) settingsSay(error.message);
         })
         .then(function () {
           submit.disabled = false;

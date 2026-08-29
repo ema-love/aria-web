@@ -72,6 +72,12 @@ a {
   text-decoration: none;
 }
 
+/* Class-based display rules outrank the user agent's own [hidden] rule, so
+   this states it once with the weight to win. */
+[hidden] {
+  display: none !important;
+}
+
 hr {
   border: 0;
   border-top: 1px solid var(--line-soft);

@@ -390,8 +390,6 @@
   color: var(--ink-soft);
 }
 
-.notice[hidden] { display: none; }
-
 .notice__mark {
   width: 0.5rem;
   height: 0.5rem;
