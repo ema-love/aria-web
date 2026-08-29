@@ -200,14 +200,13 @@ async function* stream({ user, profile, history, memories, messages, signal }) {
 }
 
 /**
- * One answer, whole, with no streaming.
+ * One request, one answer, no streaming.
  *
- * Used where the result is a structure rather than something a person reads
- * as it arrives — memory extraction, for one. Held to a shorter clock than a
- * conversation, because nobody is waiting on it and it must never become the
- * slowest thing in a request.
+ * The shared body of everything below: the reply may be prose, a JSON
+ * structure, or a request to run tools, and which of those it is depends
+ * entirely on what the caller asked for.
  */
-async function complete({ messages, json, maxTokens, timeoutMs }) {
+async function ask({ messages, json, tools, maxTokens, timeoutMs }) {
   const { key, model: name, baseUrl } = config();
 
   if (!key) throw new AriaError('unavailable', 'Aria isn’t connected to a model.');
@@ -224,6 +223,10 @@ async function complete({ messages, json, maxTokens, timeoutMs }) {
 
     if (maxTokens) body.max_tokens = maxTokens;
     if (json) body.response_format = { type: 'json_object' };
+    if (tools && tools.length) {
+      body.tools = tools;
+      body.tool_choice = 'auto';
+    }
 
     const response = await fetch(`${baseUrl}/chat/completions`, {
       method: 'POST',
@@ -243,7 +246,7 @@ async function complete({ messages, json, maxTokens, timeoutMs }) {
     const data = await response.json();
     const choice = data.choices && data.choices[0];
 
-    return (choice && choice.message && choice.message.content) || '';
+    return (choice && choice.message) || { role: 'assistant', content: '' };
   } catch (error) {
     if (error instanceof AriaError) throw error;
     if (error && error.name === 'AbortError') {
@@ -255,4 +258,29 @@ async function complete({ messages, json, maxTokens, timeoutMs }) {
   }
 }
 
-module.exports = { stream, complete, available, model, AriaError };
+/**
+ * One answer, whole, as text.
+ *
+ * Used where the result is a structure rather than something a person reads
+ * as it arrives — memory extraction, setting and marking practice. Held to a
+ * shorter clock than a conversation, because nobody is watching it arrive and
+ * it must never become the slowest thing in a request.
+ */
+async function complete({ messages, json, maxTokens, timeoutMs }) {
+  const message = await ask({ messages, json, maxTokens, timeoutMs });
+  return (message && message.content) || '';
+}
+
+/**
+ * One turn that may ask for tools instead of answering.
+ *
+ * Returns the whole assistant message, because the interesting part is
+ * sometimes `tool_calls` rather than `content`. The caller runs the tools —
+ * they are ordinary functions in this process with their own permission
+ * checks, and nothing the model says is allowed to widen what they can do.
+ */
+async function converse({ messages, tools, maxTokens, timeoutMs }) {
+  return ask({ messages, tools, maxTokens, timeoutMs: timeoutMs || 60000 });
+}
+
+module.exports = { stream, complete, converse, available, model, AriaError };

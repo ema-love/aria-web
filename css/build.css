@@ -1,0 +1,591 @@
+/* ==========================================================================
+   Aria — Build
+
+   A workspace, not an IDE. It has the three areas a workspace needs — what
+   is in the project, what you are looking at, and Aria — but it is built out
+   of the same cream, the same type and the same corners as everything else
+   in the app. Nobody arriving here should feel they have left Aria and
+   opened something else.
+
+   The one place the design gives way is the editor itself, which is
+   monospaced on a dark ground because code is easier to read that way and
+   pretending otherwise would be decoration at the reader's expense.
+   ========================================================================== */
+
+.view__inner--full { width: min(100%, 84rem); }
+
+/* --------------------------------------------------------------------------
+   Starting something
+   -------------------------------------------------------------------------- */
+
+.start {
+  padding: var(--s-6);
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-xl);
+}
+
+.start__label {
+  display: block;
+  margin-bottom: var(--s-4);
+  font-family: var(--font-display);
+  font-size: var(--fs-h3);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.start__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.start__row .explore__search-input {
+  flex: 1 1 22rem;
+  padding-left: 1rem;
+}
+
+.start__note {
+  margin-top: var(--s-4);
+  font-size: var(--fs-xs);
+  line-height: 1.55;
+  color: var(--ink-faint);
+  max-width: 60ch;
+}
+
+/* Aria's proposal, before a single file exists. Agreeing to it is what
+   creates them, so it has to be readable rather than a spinner with a
+   surprise at the end. */
+.proposal {
+  margin-top: var(--s-6);
+  padding: var(--s-6);
+  background: var(--coral);
+  border-radius: var(--r-2xl);
+  color: var(--ink);
+}
+
+.proposal__name {
+  font-family: var(--font-display);
+  font-size: var(--fs-h3);
+  font-weight: 800;
+  letter-spacing: -0.024em;
+}
+
+.proposal__goal {
+  margin-top: 0.4rem;
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+  opacity: 0.85;
+}
+
+.proposal__stack {
+  margin-top: var(--s-4);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+.proposal__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: var(--s-5);
+  margin-top: var(--s-5);
+}
+
+.proposal__label {
+  font-size: var(--fs-eyebrow);
+  font-weight: 700;
+  letter-spacing: var(--ls-eyebrow);
+  text-transform: uppercase;
+  opacity: 0.65;
+}
+
+.proposal__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+}
+
+.proposal__list code {
+  font-family: var(--font-code);
+  font-size: 0.85em;
+}
+
+.proposal__purpose { opacity: 0.7; }
+
+.proposal__note {
+  margin-top: var(--s-5);
+  padding: 0.7rem 0.9rem;
+  background: rgba(22, 22, 19, 0.12);
+  border-radius: var(--r-md);
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+}
+
+.proposal__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: var(--s-6);
+}
+
+/* --------------------------------------------------------------------------
+   The workspace itself
+   -------------------------------------------------------------------------- */
+
+.space {
+  display: grid;
+  grid-template-columns: 13.5rem minmax(0, 1fr) 22rem;
+  gap: var(--s-4);
+  height: min(48rem, calc(100vh - 11rem));
+  min-height: 30rem;
+}
+
+.space__panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+
+.space__head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.7rem 0.85rem;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.space__title {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-eyebrow);
+  font-weight: 700;
+  letter-spacing: var(--ls-eyebrow);
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.space__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.6rem;
+}
+
+.space__foot {
+  padding: 0.6rem;
+  border-top: 1px solid var(--line-soft);
+}
+
+/* ---- Project rail ---- */
+
+.rail-project {
+  padding: 0.6rem 0.85rem 0.75rem;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.rail-project__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: var(--fs-xs);
+  color: var(--ink-muted);
+}
+
+.rail-project__back:hover { color: var(--ink); }
+
+.rail-project__name {
+  margin-top: 0.35rem;
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  color: var(--ink);
+}
+
+.rail-project__goal {
+  margin-top: 0.2rem;
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+.files {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.file {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+  padding: 0.4rem 0.5rem;
+  border-radius: var(--r-sm);
+  text-align: left;
+  font-family: var(--font-code);
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+
+.file:hover { background: rgba(22, 22, 19, 0.055); color: var(--ink); }
+
+.file[aria-current="true"] {
+  background: var(--ink);
+  color: var(--ink-invert);
+}
+
+.file__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A file that just changed, so the eye finds it without a diff view. */
+.file--touched .file__name { color: var(--blue); }
+.file[aria-current="true"].file--touched .file__name { color: var(--lime); }
+
+.file__bytes {
+  flex: none;
+  font-size: 0.68rem;
+  opacity: 0.55;
+}
+
+/* ---- Editor ---- */
+
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.tab {
+  padding: 0.3rem 0.7rem;
+  border-radius: var(--r-pill);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.tab:hover { color: var(--ink); }
+
+.tab[aria-selected="true"] {
+  background: var(--ink);
+  color: var(--ink-invert);
+}
+
+.editor {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+  background: var(--ink);
+}
+
+.editor__gutter {
+  padding: 0.9rem 0.5rem 0.9rem 0.85rem;
+  overflow: hidden;
+  font-family: var(--font-code);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  /* The numbers are one per line and must stay that way, and the metrics
+     have to match the textarea exactly or they drift apart on long files. */
+  white-space: pre;
+  text-align: right;
+  color: rgba(241, 237, 227, 0.3);
+  user-select: none;
+}
+
+.editor__area {
+  padding: 0.9rem 1rem;
+  background: transparent;
+  border: 0;
+  font-family: var(--font-code);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--ink-invert);
+  tab-size: 2;
+  resize: none;
+  white-space: pre;
+  overflow: auto;
+}
+
+.editor__area:focus { outline: none; }
+
+.editor__area::selection { background: rgba(212, 250, 92, 0.3); }
+
+.editor__empty {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  padding: var(--s-8);
+  text-align: center;
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+  color: var(--ink-faint);
+}
+
+.saved {
+  font-size: var(--fs-xs);
+  color: var(--ink-faint);
+  white-space: nowrap;
+}
+
+/* ---- Preview ---- */
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.preview__frame {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+  background: #fff;
+}
+
+.preview__idle {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  padding: var(--s-8);
+  text-align: center;
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  color: var(--ink-muted);
+}
+
+.preview__idle p + p { margin-top: 0.6rem; }
+
+/* Said plainly rather than buried in a tooltip: people should know what the
+   thing running their code is allowed to do. */
+.preview__fence {
+  padding: 0.5rem 0.85rem;
+  background: var(--cream-deep);
+  border-top: 1px solid var(--line-soft);
+  font-size: 0.6875rem;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+/* ---- Console ---- */
+
+.console {
+  max-height: 9rem;
+  overflow-y: auto;
+  padding: 0.6rem 0.85rem;
+  border-top: 1px solid var(--line-soft);
+  background: var(--cream-deep);
+  font-family: var(--font-code);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.console:empty { display: none; }
+
+.console__line {
+  display: flex;
+  gap: 0.5rem;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.console__line--error { color: #8d2c1c; }
+.console__line--warn { color: #7a5a12; }
+
+.console__kind {
+  flex: none;
+  opacity: 0.5;
+  text-transform: uppercase;
+  font-size: 0.66rem;
+  padding-top: 0.15em;
+}
+
+/* --------------------------------------------------------------------------
+   Aria's panel
+   -------------------------------------------------------------------------- */
+
+.modes {
+  display: flex;
+  gap: 0.2rem;
+  padding: 0.6rem;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.mode {
+  flex: 1;
+  padding: 0.35rem 0.3rem;
+  border-radius: var(--r-sm);
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+
+.mode:hover { background: rgba(22, 22, 19, 0.05); color: var(--ink); }
+
+.mode[aria-pressed="true"] {
+  background: var(--coral);
+  color: var(--ink);
+}
+
+.mode__note {
+  padding: 0 0.85rem 0.6rem;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 0.7rem;
+  line-height: 1.45;
+  color: var(--ink-faint);
+}
+
+.files__empty {
+  padding: 0.4rem 0.5rem;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  color: var(--ink-faint);
+}
+
+.build-log {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+}
+
+/* Something the workspace did, not something either of you said. */
+.build-system {
+  padding-left: 0.7rem;
+  border-left: 2px solid var(--line);
+  font-size: 0.72rem;
+  line-height: 1.5;
+  color: var(--ink-faint);
+}
+
+.build-log .msg { max-width: none; }
+
+.build-log .msg__body { font-size: 0.82rem; }
+
+/* What she actually did, as it happens. Not a log — one line per action, in
+   the words a person would use. */
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.6rem;
+  background: var(--cream-deep);
+  border-radius: var(--r-sm);
+}
+
+.step {
+  display: flex;
+  gap: 0.45rem;
+  align-items: baseline;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--ink-muted);
+}
+
+.step__mark {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  margin-top: 0.4em;
+  border-radius: 50%;
+  background: var(--ink-faint);
+}
+
+.step--failed { color: #8d2c1c; }
+.step--failed .step__mark { background: var(--coral); }
+
+.step--wrote .step__mark { background: var(--blue); }
+
+/* The one-line summary of a turn's file changes, next to the way to undo it. */
+.changed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+}
+
+.changed__file {
+  padding: 0.1rem 0.4rem;
+  border-radius: var(--r-xs);
+  background: rgba(74, 92, 245, 0.1);
+  font-family: var(--font-code);
+  font-size: 0.68rem;
+  color: #2b36a8;
+}
+
+.build-composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.4rem;
+}
+
+.build-composer textarea {
+  flex: 1;
+  min-height: 2.5rem;
+  max-height: 10rem;
+  padding: 0.55rem 0.7rem;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  font-family: inherit;
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+  color: var(--ink);
+  resize: none;
+}
+
+.build-composer textarea:focus {
+  outline: none;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(74, 92, 245, 0.16);
+}
+
+.build-note {
+  padding: 0.6rem 0.7rem;
+  background: var(--cream-deep);
+  border-radius: var(--r-sm);
+  font-size: 0.72rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+/* --------------------------------------------------------------------------
+   Narrow
+   The three areas stack rather than shrink: a 13rem editor is not an editor.
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 72rem) {
+  .space {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+    min-height: 0;
+  }
+
+  .space__panel { max-height: 34rem; }
+  .space--main { min-height: 26rem; }
+}

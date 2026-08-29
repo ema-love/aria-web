@@ -26,6 +26,7 @@
   <link rel="stylesheet" href="../css/explore.css">
   <link rel="stylesheet" href="../css/learn.css">
   <link rel="stylesheet" href="../css/progress.css">
+  <link rel="stylesheet" href="../css/build.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -401,24 +402,44 @@
 
         <!-- ── Build ──────────────────────────────────────────────────── -->
         <section class="view" id="view-build" data-view="build" tabindex="-1">
-          <div class="view__inner">
-            <div class="view__head">
-              <p class="eyebrow">Build</p>
-              <h2 class="view__title">Where an idea stops being an idea.</h2>
-              <p class="view__sub">
-                A workspace for writing real code with Aria alongside you &mdash;
-                explaining, reviewing, or doing the heavy lifting, depending on what
-                you want from her.
-              </p>
+          <div class="view__inner view__inner--full" data-build>
+
+            <!-- Nothing open: what you have, and a way to start something. -->
+            <div data-build-library>
+              <div class="view__head">
+                <p class="eyebrow">Build</p>
+                <h2 class="view__title">Where an idea stops being an idea.</h2>
+                <p class="view__sub">
+                  A workspace for writing real code with Aria alongside you &mdash;
+                  explaining, reviewing, or doing the heavy lifting, depending on what
+                  you want from her.
+                </p>
+              </div>
+
+              <div class="start" data-build-start>
+                <label class="start__label" for="build-want">What do you want to build?</label>
+                <div class="start__row">
+                  <input class="explore__search-input" id="build-want" type="text"
+                         autocomplete="off"
+                         placeholder="An expense tracker. A timer for revision. Anything small.">
+                  <button class="btn btn--primary" type="button" data-build-plan>Think it through</button>
+                </div>
+                <p class="start__note" data-build-note>
+                  Aria will suggest a shape for it &mdash; the files, and the order to do
+                  them in &mdash; before anything is written.
+                </p>
+                <div data-build-proposal></div>
+              </div>
+
+              <section class="explore__block" data-build-mine hidden>
+                <p class="section-label">Your projects</p>
+                <div class="path-grid" data-build-list></div>
+              </section>
             </div>
 
-            <div class="empty">
-              <p class="empty__title">The workshop is empty.</p>
-              <p class="empty__body">
-                Nothing has been built here yet. When it is, your files, output and
-                the conversation about them all live in this one place.
-              </p>
-            </div>
+            <!-- One project, open. -->
+            <div data-build-space hidden></div>
+
           </div>
         </section>
 
@@ -463,13 +484,17 @@
               </p>
             </div>
 
-            <div class="empty">
+            <p class="learn__loading" data-projects-loading>Loading&hellip;</p>
+
+            <div class="empty" data-projects-empty hidden>
               <p class="empty__title">No projects yet.</p>
               <p class="empty__body">
                 The first one usually starts as a passing thought in a conversation
-                rather than a grand plan.
+                rather than a grand plan. Build is where they begin.
               </p>
             </div>
+
+            <div class="path-grid" data-projects-list hidden></div>
           </div>
         </section>
 
@@ -647,5 +672,6 @@
   <script src="../js/explore.js"></script>
   <script src="../js/learn.js"></script>
   <script src="../js/progress.js"></script>
+  <script src="../js/build.js"></script>
 </body>
 </html>

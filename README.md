@@ -71,7 +71,8 @@ aria-web/
 │   ├── chat.css          The thread, the messages and the composer
 │   ├── explore.css       The map, and one field close up
 │   ├── learn.css         The library, a path, a topic, a lesson and practice
-│   └── progress.css      Evidence, kept apart by where it came from
+│   ├── progress.css      Evidence, kept apart by where it came from
+│   └── build.css         The workspace: files, editor, preview, Aria
 │
 ├── js/
 │   ├── session.js        API client shared by every page
@@ -84,6 +85,7 @@ aria-web/
 │   ├── explore.js        The map, and one field close up
 │   ├── learn.js          The library, paths, topics, lessons and practice
 │   ├── progress.js       What has actually happened, read back
+│   ├── build.js          Projects, the editor, and the sandboxed preview
 │   └── markdown.js       A small Markdown subset, rendered as DOM
 │
 ├── server/
@@ -100,6 +102,7 @@ aria-web/
 │   ├── learning.js       Where one person is inside it
 │   ├── challenges.js     Practice: difficulty, hints, verdicts
 │   ├── progress.js       One reading of everything that happened
+│   ├── projects.js       Project files, changes and the path grammar
 │   ├── content/          The field catalogue, the curriculum, challenge forms
 │   ├── ai/
 │   │   ├── aria.js       The model call: streaming, timeouts, failure mapping
@@ -107,6 +110,8 @@ aria-web/
 │   │   ├── context.js    What she is told before she answers
 │   │   ├── tutor.js      What she is told before she teaches
 │   │   ├── challenge.js  Setting an exercise, and marking one
+│   │   ├── tools.js      What she can do to a project, and who may
+│   │   ├── builder.js    The orchestration loop, and planning a project
 │   │   └── extract.js    Noticing what is worth remembering
 │   ├── routes/
 │   │   ├── auth.js       signup, signin, signout, me
@@ -116,7 +121,8 @@ aria-web/
 │   │   ├── explore.js    the map, search, one field, and taking a view
 │   │   ├── learn.js      the library, paths, topics, progress and lessons
 │   │   ├── challenges.js setting, hinting, marking and walking through
-│   │   └── progress.js   one reading of one person's work
+│   │   ├── progress.js   one reading of one person's work
+│   │   └── projects.js   projects, files, running output and building
 │   └── middleware/
 │       └── requireAuth.js
 │
@@ -175,6 +181,19 @@ name somebody else's.
 | `POST /api/challenges/:id/walkthrough` | Ask to be shown. Recorded as that, not as a failure. |
 | `DELETE /api/challenges/:id` | Throw away an unattempted one. A marked one stays. |
 | `GET /api/progress` | Everything that has actually happened, for one person. |
+| `GET /api/projects` | Your projects. |
+| `POST /api/projects` | Start one. A plan sent with it becomes its files. |
+| `POST /api/projects/plan` | Ask Aria what she would build. Writes nothing. |
+| `GET /api/projects/:id` | One project: files, the build so far, the last run. |
+| `PATCH /api/projects/:id` | Rename it, restate the goal, change how you work together. |
+| `DELETE /api/projects/:id` | Remove it and everything in it. |
+| `GET /api/projects/:id/file?path=` | Read one file. |
+| `PUT /api/projects/:id/file` | Write one file. |
+| `POST /api/projects/:id/rename` | Move a file within the project. |
+| `DELETE /api/projects/:id/file?path=` | Delete a file. |
+| `POST /api/projects/:id/run` | What the sandboxed frame printed, so Aria can read it. |
+| `POST /api/projects/:id/message` | Ask Aria to work. Her steps stream back as they happen. |
+| `POST /api/projects/:id/undo` | Put her last batch of changes back. |
 
 ---
 
@@ -217,6 +236,14 @@ One SQLite file, with WAL and foreign keys on.
   holds all four stages — four staged hints delivered together would be one
   hint. Both are stripped on the way out, and hints are served one at a time.
 
+- **projects**, **project_files**, **project_events**, **project_changes** and
+  **project_runs** — the build workspace. A project's files live in a table
+  rather than on disk, which is the single most important safety decision in
+  it: there is no directory to escape from, so path traversal is a class of
+  bug that cannot occur rather than a filter that has to stay ahead of the next
+  encoding trick. `project_changes` keeps what was there before every edit
+  Aria makes, under one batch id per turn, which is what Undo puts back.
+
 There is no table of scores, streaks or points, and no events table. The
 Progress page is a query across the tables above, so every number on it is a
 count of rows that exist because somebody did something.
@@ -258,6 +285,36 @@ count of rows that exist because somebody did something.
   never an authority.
 - Signed-out visitors to the workspace are redirected to sign in, and an
   unfinished profile is redirected to onboarding, before any page is served.
+
+The build workspace adds a second set, and they are worth stating separately
+because it is the part of the app that runs somebody's code:
+
+- **The server never executes a project.** Not in a child process, not in a
+  worker, not with a timeout around it. Web projects are assembled in the
+  browser and dropped into an `<iframe sandbox="allow-scripts">` — no
+  `allow-same-origin`, so the frame gets an opaque origin and cannot reach the
+  page, its cookies or its storage — with a `Content-Security-Policy` inside it
+  that blocks the network entirely.
+- **There is no filesystem.** Files are rows keyed by project, and paths are
+  checked against a narrow grammar on the way in. `../../etc/passwd` is refused
+  because it is not a sensible filename, not because something terrible would
+  happen if it were allowed.
+- **No tool runs a command, reads an environment variable, or reaches the
+  network.** The seven Aria has read and write project files and read the last
+  run's output. There is nothing to sandbox because there is nothing that
+  escapes.
+- **Permissions are decided before the model sees them.** In Teach Me the
+  writing tools are not in the list she is given, and the dispatcher refuses
+  them again if one is called anyway. That is enforcement, not a request in a
+  prompt.
+- **She cannot overwrite a file she has not read** in the same turn. Blind
+  replacement is refused with a sentence telling her to look first.
+- Everything she changes is recorded with what was there before, so a person
+  who is not sure about an edit can put the whole turn back in one press.
+- Per-project limits on file count, file size and total size; per-person limits
+  on projects; a bounded number of tool calls per turn. Project routes get a
+  256 KB body limit because they carry whole files; everything else stays at
+  32 KB.
 
 There is no confirmation link when the address changes, because Aria has no way
 to send one — a pending-address flow whose email never arrives would be a worse
@@ -516,6 +573,77 @@ chance to be wrong.
 
 ---
 
+## Build
+
+A workspace with the three areas a workspace needs — what is in the project,
+what you are looking at, and Aria — built out of the same cream, type and
+corners as the rest of the app rather than as a copy of an IDE.
+
+**Starting something.** You say what you want to build; Aria comes back with a
+proposal — a name, a goal in your words, what it is made from, the files with
+one line each on what lives in them, and the order to do them in, plus anything
+she had to simplify. Nothing exists until you agree. Agreeing writes the files,
+each holding a comment saying what it is for and nothing else: a file full of
+invented code nobody asked for is worse than an empty one.
+
+**Three ways of working, and they differ by permission rather than by tone.**
+
+| | |
+| --- | --- |
+| **Teach me** | You write it. She has no tool that writes — not a request in a prompt, the tools are not in the list she is given, and the dispatcher refuses them again if one is called anyway. |
+| **With me** | The default. You each take a piece; she does one thing and says what she did. |
+| **For me** | She does the implementing and explains the decisions that would matter to somebody reading the code later. |
+
+**An orchestration loop, not an agent framework.** She is given the file list
+and seven deterministic tools — list, read, read the last run's output, write,
+patch, rename, delete — and asked one question at a time; when she asks for a
+tool it runs here and the result goes back. There is no planner agent, no
+critic agent and no reviewer agent, because none of them would make the answer
+better: they would make it longer, less predictable and several times the cost.
+The one thing the loop genuinely buys is that she can look at the actual files
+before changing them.
+
+**She cannot overwrite a file she has not read this turn.** That is the whole
+answer to "avoid blindly replacing entire projects": enforced rather than
+requested, with a refusal that tells her to look first. `patch_file` replaces
+one exact run of text and refuses when it appears twice, because an ambiguous
+edit is a wrong edit.
+
+**Her work is undoable in one press.** Every change is recorded with what was
+there before, under one batch per turn. That is what makes it reasonable to let
+her write at all: somebody who can put it back does not have to read every edit
+before allowing it. The workspace shows her steps as they happen, names the
+files that changed, and leaves the explaining to her prose — one or two
+sentences, not a log.
+
+### Running it
+
+Web projects run **in the browser, in a sandboxed frame**. The files are
+assembled into one document here — parsed with `DOMParser` rather than picked
+apart with regular expressions, because it is HTML somebody else wrote — and
+handed to an `<iframe sandbox="allow-scripts">`. No `allow-same-origin`, so the
+frame has an opaque origin and cannot reach the page, its cookies or its
+storage; and a `Content-Security-Policy` inside it blocks the network entirely.
+The interface says so where you can read it rather than burying it.
+
+**The server never executes a project.** Not in a child process, not in a
+worker, not with a timeout around it. There is nothing for it to execute: the
+files are rows in a table.
+
+What the project prints comes back out over `postMessage` — console output and
+uncaught errors — and is filed with the project so that Aria can be asked to
+read it. That is the difference between "something is wrong" and "the console
+says `nope` is not defined on line 25", and it is what makes debugging together
+possible. She reads it through a tool rather than having it stuffed into every
+prompt, and she is told plainly that **she does not run anything** — if the
+output is empty she asks you to run it rather than guessing at what it said.
+
+The honest limit: this covers plain HTML, CSS and JavaScript with no build step
+and no dependencies. A project in another stack can be created, edited and read
+by Aria, but Aria will not pretend to run it.
+
+---
+
 ## Design system
 
 All visual decisions live in `css/variables.css`. Nothing downstream hard-codes
@@ -590,12 +718,21 @@ typed is lost, whether the answer is a field error or a new account.
   that arrive one rung at a time and marking that teaches instead of scoring.
 - Progress: what you actually did, with what you said about yourself, what you
   showed, and what Aria noticed kept in three separate columns.
+- Build: real projects with real files, planned with Aria before anything is
+  written, edited by either of you, run in a sandboxed frame whose output she
+  can read, and undoable in one press. Projects lists what you have.
 
 ## What does not work yet
 
-Build and Projects are not implemented. Nowhere in the interface pretends
-otherwise — each shows an honest empty state describing what will live there,
-and none of it uses the word "soon".
+Projects is a list rather than the workspace hub it will become — it shows what
+you have and opens it in Build, which is enough to stop a section of the app
+being a lie about what exists.
+
+Build runs plain HTML, CSS and JavaScript. Anything else can be written and
+read and discussed, and Aria says plainly that she cannot run it rather than
+pretending. There is no package manager, no terminal and no network from
+inside a project, and she is told all three so she does not describe the
+workspace wrongly.
 
 Learn's *Build something with it* is a conversation, not a workspace: Aria
 proposes something worth building and the first steps, and says plainly that

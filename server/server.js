@@ -24,6 +24,7 @@ const exploreRoutes = require('./routes/explore');
 const learnRoutes = require('./routes/learn');
 const challengeRoutes = require('./routes/challenges');
 const progressRoutes = require('./routes/progress');
+const projectRoutes = require('./routes/projects');
 const { requirePage, currentUser } = require('./middleware/requireAuth');
 const { CATALOGUE } = require('./validate');
 
@@ -65,7 +66,19 @@ app.use((req, res, next) => {
   next();
 });
 
-// A profile patch is a handful of short strings; nothing here needs a megabyte.
+/*
+ * Two body limits, because two very different things arrive.
+ *
+ * The build workspace sends whole project files, which projects.js caps at
+ * 100KB, so those routes need room for that plus the JSON around it. Nothing
+ * else in the app sends more than a handful of short strings, and giving a
+ * profile patch a quarter-megabyte budget would be handing out a bigger
+ * target for no reason.
+ *
+ * The wider parser is mounted first and only on that path; the general one
+ * then sees a body already parsed and leaves it alone.
+ */
+app.use('/api/projects', express.json({ limit: '256kb' }));
 app.use(express.json({ limit: '32kb' }));
 
 app.use(
@@ -183,6 +196,7 @@ app.use('/api', exploreRoutes);
 app.use('/api', learnRoutes);
 app.use('/api', challengeRoutes);
 app.use('/api', progressRoutes);
+app.use('/api', projectRoutes);
 
 app.use('/api', (req, res) => {
   res.status(404).json({ error: 'No such endpoint.' });

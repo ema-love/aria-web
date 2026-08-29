@@ -256,6 +256,111 @@ CREATE INDEX IF NOT EXISTS idx_challenges_recent
 CREATE INDEX IF NOT EXISTS idx_challenges_topic
   ON challenges (user_id, path_id, topic_id, id);
 
+/*
+ * Building.
+ *
+ * A project's files live in this table rather than on disk, and that is the
+ * single most important safety decision in the whole build workspace. There
+ * is no directory to escape from, so path traversal is not a filter that has
+ * to stay ahead of "..%2f" — it is a category of bug that cannot occur. A
+ * path here is a string in a column, checked against a grammar because a sane
+ * tree is worth having, not because something terrible happens otherwise.
+ *
+ * Nothing in this table is ever executed by the server. Web projects are run
+ * by assembling them in the browser and dropping them into a sandboxed frame
+ * with no same-origin access and no network, which is the only execution
+ * story here.
+ */
+CREATE TABLE IF NOT EXISTS projects (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name        TEXT    NOT NULL,
+  goal        TEXT,
+  kind        TEXT    NOT NULL DEFAULT 'web',
+  stack       TEXT,
+  mode        TEXT    NOT NULL DEFAULT 'with'
+                      CHECK (mode IN ('teach', 'with', 'for')),
+  plan        TEXT,
+  created_at  TEXT    NOT NULL,
+  updated_at  TEXT    NOT NULL,
+  opened_at   TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_projects_user
+  ON projects (user_id, updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS project_files (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  path       TEXT    NOT NULL,
+  content    TEXT    NOT NULL DEFAULT '',
+  created_at TEXT    NOT NULL,
+  updated_at TEXT    NOT NULL,
+  UNIQUE (project_id, path)
+);
+
+/*
+ * The build conversation, kept with the project rather than in Chat: coming
+ * back to a project should come back to "we were fixing the login route",
+ * and that context belongs to the project, not to a thread somewhere else.
+ */
+CREATE TABLE IF NOT EXISTS project_events (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  role       TEXT    NOT NULL CHECK (role IN ('user', 'assistant', 'system')),
+  kind       TEXT    NOT NULL,
+  content    TEXT    NOT NULL,
+  -- What she did in that turn: the steps, the files that changed, and the
+  -- batch id Undo uses. Stored with the reply so that reopening the project
+  -- shows the same account of it as watching it happen did.
+  work       TEXT,
+  created_at TEXT    NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_project_events
+  ON project_events (project_id, id);
+
+/*
+ * Every file change Aria makes, with what was there before it.
+ *
+ * Two jobs. It is what lets the workspace say "I changed the API route and
+ * updated the request to match" instead of dumping a log — and it is what
+ * makes her work undoable in one press, which is the real answer to "avoid
+ * blindly replacing entire projects".
+ */
+CREATE TABLE IF NOT EXISTS project_changes (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  event_id   INTEGER REFERENCES project_events(id) ON DELETE SET NULL,
+  batch      TEXT    NOT NULL,
+  action     TEXT    NOT NULL
+                     CHECK (action IN ('create', 'update', 'rename', 'delete')),
+  path       TEXT    NOT NULL,
+  from_path  TEXT,
+  before     TEXT,
+  after      TEXT,
+  undone     INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT    NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_project_changes
+  ON project_changes (project_id, id DESC);
+
+/*
+ * What came out of the last run, posted back by the sandboxed frame.
+ *
+ * Stored so Aria can be asked to look at it, which is the difference between
+ * "something is wrong" and "the console says undefined is not a function on
+ * line 12". She reads it through a tool rather than having it stuffed into
+ * every prompt.
+ */
+CREATE TABLE IF NOT EXISTS project_runs (
+  project_id INTEGER PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,
+  output     TEXT    NOT NULL DEFAULT '',
+  errors     INTEGER NOT NULL DEFAULT 0,
+  ran_at     TEXT    NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS sessions (
   sid        TEXT    PRIMARY KEY,
   expires_at INTEGER NOT NULL,
