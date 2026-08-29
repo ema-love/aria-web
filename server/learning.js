@@ -511,22 +511,31 @@ function suggest(userId, profile) {
     });
 }
 
+/**
+ * Every path this person has started, with where they are in it.
+ *
+ * Learn shows it as what is underway; Progress counts it. One reading, so the
+ * two can never disagree about how far along something is.
+ */
+function pathSummaries(userId) {
+  return SQL.enrolments
+    .all(userId)
+    .map((row) => {
+      const path = paths.get(row.path_id);
+      if (!path) return null;
+      return {
+        path: paths.summary(path),
+        progress: pathProgress(userId, row.path_id)
+      };
+    })
+    .filter(Boolean);
+}
+
 /** Everything the Learn front page needs, in one request. */
 function overview(userId, profile) {
-  const held = SQL.enrolments.all(userId);
-
   return {
     resume: resume(userId),
-    underway: held
-      .map((row) => {
-        const path = paths.get(row.path_id);
-        if (!path) return null;
-        return {
-          path: paths.summary(path),
-          progress: pathProgress(userId, row.path_id)
-        };
-      })
-      .filter(Boolean),
+    underway: pathSummaries(userId),
     suggestions: suggest(userId, profile),
     // The whole library, including what is already underway or suggested
     // above. Somebody who wants to browse should not have to work out which
@@ -544,6 +553,7 @@ module.exports = {
   mark,
   progressMap,
   pathProgress,
+  pathSummaries,
   resume,
   turns,
   addTurn,

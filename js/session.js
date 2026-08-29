@@ -238,6 +238,38 @@ window.Aria = (function () {
     });
   }
 
+  /**
+   * "just now", "14 minutes ago", "3 days ago" — no library needed.
+   *
+   * Shared, because Chat, Learn and Progress all show when something happened
+   * and three copies of the same arithmetic would eventually disagree.
+   */
+  function when(iso) {
+    var then = new Date(iso).getTime();
+    if (!then) return '';
+
+    var seconds = Math.max(0, Math.round((Date.now() - then) / 1000));
+    if (seconds < 60) return 'just now';
+
+    var minutes = Math.round(seconds / 60);
+    if (minutes < 60) return minutes + (minutes === 1 ? ' minute ago' : ' minutes ago');
+
+    var hours = Math.round(minutes / 60);
+    if (hours < 24) return hours + (hours === 1 ? ' hour ago' : ' hours ago');
+
+    var days = Math.round(hours / 24);
+    if (days < 30) return days + (days === 1 ? ' day ago' : ' days ago');
+
+    return new Date(iso).toLocaleDateString();
+  }
+
+  /** A plain short date, for things where "when" matters less than "which day". */
+  function dateOf(iso) {
+    var at = new Date(iso);
+    if (isNaN(at.getTime())) return '';
+    return at.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
   /** Formats a name for greeting: first word only, so "Maya Okonkwo" is "Maya". */
   function firstName(name) {
     if (!name) return '';
@@ -259,6 +291,8 @@ window.Aria = (function () {
     homeFor: homeFor,
     signOut: signOut,
     watchSession: watchSession,
+    when: when,
+    dateOf: dateOf,
     firstName: firstName,
     partOfDay: partOfDay
   };

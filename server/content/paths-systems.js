@@ -15,6 +15,15 @@ module.exports = [
     id: 'backend-foundations',
     name: 'Backend Foundations',
     kind: 'Field',
+    challenges: [
+      'explain',
+      'architecture',
+      'fix-bug',
+      'write-function',
+      'debug',
+      'investigate',
+      'mini-project'
+    ],
     because: 'Everything with a login and a database behind it is built on this',
     tagline: 'The part of an application that remembers things.',
     about:
@@ -240,6 +249,9 @@ module.exports = [
     id: 'networking-basics',
     name: 'Networking Basics',
     kind: 'Field',
+    // Diagnosis rather than code: this is a field you practise by working out
+    // which hop is lying to you.
+    challenges: ['explain', 'predict', 'investigate', 'debug', 'architecture', 'match'],
     because: 'It is the layer under almost everything else, and the one people skip',
     tagline: 'How two machines that have never met exchange anything at all.',
     about:
@@ -449,6 +461,15 @@ module.exports = [
     id: 'intro-to-cybersecurity',
     name: 'Intro to Cybersecurity',
     kind: 'Field',
+    challenges: [
+      'explain',
+      'investigate',
+      'debug',
+      'architecture',
+      'match',
+      'fix-bug',
+      'mini-project'
+    ],
     because: 'Worth knowing how things get broken into even if you never do it for a living',
     tagline: 'How systems actually get broken into, and what stops it.',
     about:

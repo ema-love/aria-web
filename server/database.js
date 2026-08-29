@@ -215,6 +215,47 @@ CREATE TABLE IF NOT EXISTS lesson_turns (
 CREATE INDEX IF NOT EXISTS idx_lesson_turns
   ON lesson_turns (user_id, path_id, topic_id, id);
 
+/*
+ * Practice.
+ *
+ * A challenge is written for one person, on one topic, at a difficulty chosen
+ * from what is known about them — so unlike the curriculum it cannot be
+ * content, and it is stored rather than regenerated: coming back to a
+ * half-finished challenge should find the same one.
+ *
+ * Two columns never leave the server. "expectation" is what a good answer
+ * contains, which is the answer; "hints" holds all four stages, and shipping
+ * four staged hints to the browser at once would make them one hint. Both are
+ * stripped on the way out, and hints are served one at a time as they are
+ * asked for.
+ */
+CREATE TABLE IF NOT EXISTS challenges (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  path_id     TEXT    NOT NULL,
+  topic_id    TEXT    NOT NULL,
+  type        TEXT    NOT NULL,
+  difficulty  TEXT    NOT NULL CHECK (difficulty IN ('gentle', 'standard', 'stretch')),
+  pitch       TEXT,
+  prompt      TEXT    NOT NULL,
+  starter     TEXT,
+  language    TEXT,
+  hints       TEXT    NOT NULL DEFAULT '[]',
+  expectation TEXT,
+  hints_taken INTEGER NOT NULL DEFAULT 0,
+  answer      TEXT,
+  verdict     TEXT    CHECK (verdict IN ('right', 'close', 'off', 'walked')),
+  feedback    TEXT,
+  created_at  TEXT    NOT NULL,
+  answered_at TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_challenges_recent
+  ON challenges (user_id, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_challenges_topic
+  ON challenges (user_id, path_id, topic_id, id);
+
 CREATE TABLE IF NOT EXISTS sessions (
   sid        TEXT    PRIMARY KEY,
   expires_at INTEGER NOT NULL,

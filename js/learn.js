@@ -37,13 +37,31 @@
 
   /* The five things you can ask of a topic, plus the one that matters most:
      saying it did not land. The ids match the server's. */
+  /* What you can ask of a topic in the lesson. Practice is not one of them:
+     it has its own panel below, its own difficulty and its own record. */
   var ACTIONS = [
     { kind: 'explain', label: 'Explain it' },
     { kind: 'example', label: 'Show me an example' },
     { kind: 'quiz', label: 'Quiz me' },
-    { kind: 'challenge', label: 'Give me a challenge' },
     { kind: 'build', label: 'Build something with it' }
   ];
+
+  var LEVEL_WORDS = { gentle: 'Gentle', standard: 'Standard', stretch: 'Stretch' };
+
+  /* The rungs of the hint ladder, named for what each one actually is. */
+  var HINT_LABELS = [
+    'Give me a nudge',
+    'A stronger hint',
+    'Most of the way there',
+    'The whole explanation'
+  ];
+
+  var VERDICT_WORDS = {
+    right: 'Landed',
+    close: 'Close',
+    off: 'Not this time',
+    walked: 'Walked through'
+  };
 
   var CONFIDENCE = [
     { id: 'shaky', label: 'Still shaky' },
@@ -639,7 +657,7 @@
     return article;
   }
 
-  function renderTopic(data) {
+  function renderTopic(data, practice) {
     var pathId = data.path.id;
     var topic = data.topic;
 
@@ -667,8 +685,338 @@
     topicBox.appendChild(head);
 
     topicBox.appendChild(lessonSection(data));
+    topicBox.appendChild(practiceSection(data, practice));
     topicBox.appendChild(closeOut(data));
     topicBox.appendChild(footer(data));
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Practice
+   *
+   * Reading something and being able to do it are different, and this is the
+   * part that tells them apart. One challenge at a time, written for this
+   * person at a difficulty chosen from what is known about them, with hints
+   * that arrive one rung at a time and a mark that teaches rather than
+   * scores.
+   * ------------------------------------------------------------------ */
+
+  function practiceSection(data, practice) {
+    var pathId = data.path.id;
+    var topicId = data.topic.id;
+    var state7 = practice || { challenge: null, attempted: 0, forms: [] };
+
+    var section = el('section', 'practice');
+    section.appendChild(el('p', 'lesson__label', 'Practise it'));
+
+    if (!data.started) {
+      section.appendChild(
+        el(
+          'p',
+          'lesson__note',
+          'Practice keeps a record, so it waits until you have started the path.'
+        )
+      );
+      return section;
+    }
+
+    if (!state.ready) {
+      section.appendChild(
+        el(
+          'p',
+          'lesson__note',
+          'Challenges are written for you as you go, so they need a model behind ' +
+            'them. The question above is the one to try in the meantime.'
+        )
+      );
+      return section;
+    }
+
+    var body = el('div');
+    section.appendChild(body);
+
+    /* ---- Asking for one ------------------------------------------------ */
+
+    function setOne(form, trigger) {
+      trigger.disabled = true;
+      var was = trigger.textContent;
+      trigger.textContent = 'Aria is writing one…';
+
+      api
+        .post(
+          '/api/learn/paths/' + encodeURIComponent(pathId) +
+            '/topics/' + encodeURIComponent(topicId) + '/challenges',
+          form ? { type: form } : {}
+        )
+        .then(function (payload) {
+          state7.challenge = payload.challenge;
+          progressChanged();
+          paint();
+        })
+        .catch(function (error) {
+          trigger.disabled = false;
+          trigger.textContent = was;
+          if (error.status !== 401) say(section, error.message);
+        });
+    }
+
+    function opener() {
+      var box = el('div', 'practice__opener');
+
+      box.appendChild(
+        el(
+          'p',
+          'practice__invite',
+          state7.attempted
+            ? 'Another one, on the same topic and pitched at where you are now.'
+            : 'Reading it and being able to do it are different things. Aria will ' +
+              'set you something, in whichever form suits this topic.'
+        )
+      );
+
+      var row = el('div', 'practice__row');
+
+      var ask = button('btn btn--primary', state7.attempted ? 'Set me another' : 'Set me a challenge');
+      ask.addEventListener('click', function () { setOne(null, ask); });
+      row.appendChild(ask);
+
+      // Asking for a particular form is allowed — sometimes you know you want
+      // to write the thing rather than talk about it.
+      if ((state7.forms || []).length > 1) {
+        var pick = el('select', 'practice__pick');
+        pick.setAttribute('aria-label', 'A particular kind of challenge');
+
+        var any = el('option', null, 'Aria picks the kind');
+        any.value = '';
+        pick.appendChild(any);
+
+        state7.forms.forEach(function (form) {
+          var option = el('option', null, form.label);
+          option.value = form.id;
+          pick.appendChild(option);
+        });
+
+        pick.addEventListener('change', function () {
+          if (pick.value) setOne(pick.value, ask);
+        });
+
+        row.appendChild(pick);
+      }
+
+      box.appendChild(row);
+      return box;
+    }
+
+    /* ---- The challenge itself ------------------------------------------ */
+
+    function hintList(challenge) {
+      var wrap = el('div', 'hints');
+
+      (challenge.hints || []).forEach(function (hint, index) {
+        var row = el('div', 'hint');
+        row.appendChild(el('span', 'hint__step', String(index + 1)));
+
+        var text = el('div', 'hint__text');
+        text.appendChild(markdown.renderInline(hint));
+        row.appendChild(text);
+
+        wrap.appendChild(row);
+      });
+
+      return wrap;
+    }
+
+    function card(challenge) {
+      var article = el('article', 'challenge');
+
+      var head = el('div', 'challenge__head');
+      head.appendChild(el('span', 'challenge__form', challenge.type_label));
+      head.appendChild(
+        el(
+          'span',
+          'level level--' + challenge.difficulty,
+          LEVEL_WORDS[challenge.difficulty] || challenge.difficulty
+        )
+      );
+      article.appendChild(head);
+
+      // Why it is pitched where it is. Only present when something actually
+      // moved it, and worth saying out loud when it did — a silently easier
+      // question teaches nobody anything about themselves.
+      if (challenge.pitch) {
+        article.appendChild(el('p', 'challenge__pitch', challenge.pitch));
+      }
+
+      var prompt = el('div', 'challenge__prompt');
+      prompt.appendChild(markdown.render(challenge.prompt));
+      article.appendChild(prompt);
+
+      if (challenge.starter) {
+        var pre = el('pre', 'challenge__starter');
+        var code = el('code', null, challenge.starter);
+        if (challenge.language) code.dataset.language = challenge.language;
+        pre.appendChild(code);
+        article.appendChild(pre);
+      }
+
+      if ((challenge.hints || []).length) article.appendChild(hintList(challenge));
+
+      if (challenge.verdict) {
+        article.appendChild(marked(challenge));
+        return article;
+      }
+
+      article.appendChild(working(challenge));
+      return article;
+    }
+
+    /** The part you interact with while it is still open. */
+    function working(challenge) {
+      var box = el('div', 'challenge__work');
+
+      var form = el('form', 'challenge__answer');
+      var input = el('textarea', 'lesson__input' + (challenge.answer_as === 'code' ? ' is-code' : ''));
+      input.rows = challenge.answer_as === 'code' ? 6 : 4;
+      input.placeholder =
+        challenge.answer_as === 'code' ? 'Your code…' : 'Your answer, in your own words…';
+      input.setAttribute('aria-label', 'Your answer');
+
+      var send = el('button', 'btn btn--primary', 'Send it');
+      send.type = 'submit';
+
+      form.appendChild(input);
+
+      var row = el('div', 'practice__row');
+      row.appendChild(send);
+
+      // One rung at a time, and the label says which rung it is — so nobody
+      // presses "hint" expecting a nudge and gets the answer.
+      if (challenge.hints_left > 0) {
+        var nudge = button('filter', HINT_LABELS[challenge.hints_taken] || 'Another hint');
+        nudge.addEventListener('click', function () {
+          nudge.disabled = true;
+          api
+            .post('/api/challenges/' + challenge.id + '/hint')
+            .then(function (payload) {
+              state7.challenge = payload.challenge;
+              paint();
+            })
+            .catch(function (error) {
+              nudge.disabled = false;
+              if (error.status !== 401) say(section, error.message);
+            });
+        });
+        row.appendChild(nudge);
+      }
+
+      // Offered once the ladder is spent, because a fifth nudge would be a
+      // pretence. Asking to be shown is the right move when stuck, and it is
+      // recorded as that rather than as a failure.
+      var show = button('btn btn--ghost btn--sm', 'Walk me through it');
+      show.addEventListener('click', function () {
+        show.disabled = true;
+        show.textContent = 'Aria is writing…';
+        api
+          .post('/api/challenges/' + challenge.id + '/walkthrough')
+          .then(function (payload) {
+            state7.challenge = payload.challenge;
+            progressChanged();
+            paint();
+          })
+          .catch(function (error) {
+            show.disabled = false;
+            show.textContent = 'Walk me through it';
+            if (error.status !== 401) say(section, error.message);
+          });
+      });
+      row.appendChild(show);
+      form.appendChild(row);
+
+      // Swapping an untouched challenge for another is allowed — the form set
+      // may simply not be the one they wanted to practise today. Only ever an
+      // unmarked one: an attempt that has been marked is a record.
+      var swap = button('practice__swap', 'Set me a different one instead');
+      swap.addEventListener('click', function () {
+        swap.disabled = true;
+        api
+          .del('/api/challenges/' + challenge.id)
+          .then(function () {
+            state7.challenge = null;
+            setOne(null, swap);
+          })
+          .catch(function (error) {
+            swap.disabled = false;
+            if (error.status !== 401) say(section, error.message);
+          });
+      });
+      form.appendChild(swap);
+
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+
+        var answer = input.value.trim();
+        if (!answer) return;
+
+        send.disabled = true;
+        input.disabled = true;
+        send.textContent = 'Aria is reading it…';
+
+        api
+          .post('/api/challenges/' + challenge.id + '/answer', { answer: answer })
+          .then(function (payload) {
+            state7.challenge = payload.challenge;
+            progressChanged();
+            paint();
+          })
+          .catch(function (error) {
+            send.disabled = false;
+            input.disabled = false;
+            send.textContent = 'Send it';
+            if (error.status !== 401) say(section, error.message);
+          });
+      });
+
+      box.appendChild(form);
+      return box;
+    }
+
+    /** What it looks like once it has been marked. */
+    function marked(challenge) {
+      var box = el('div', 'verdict verdict--' + challenge.verdict);
+
+      if (challenge.answer) {
+        var mine = el('div', 'verdict__mine');
+        mine.appendChild(el('p', 'verdict__mine-label', 'What you said'));
+        mine.appendChild(el('p', 'verdict__mine-text', challenge.answer));
+        box.appendChild(mine);
+      }
+
+      box.appendChild(
+        el('p', 'verdict__word', VERDICT_WORDS[challenge.verdict] || challenge.verdict)
+      );
+
+      var feedback = el('div', 'msg__body verdict__body');
+      feedback.appendChild(markdown.render(challenge.feedback || ''));
+      box.appendChild(feedback);
+
+      var after = el('div', 'practice__row');
+      var again = button('btn btn--secondary btn--sm', 'Another one');
+      again.addEventListener('click', function () { setOne(null, again); });
+      after.appendChild(again);
+      box.appendChild(after);
+
+      return box;
+    }
+
+    function paint() {
+      body.textContent = '';
+      var existing = section.querySelector('[data-learn-error]');
+      if (existing) existing.remove();
+
+      body.appendChild(state7.challenge ? card(state7.challenge) : opener());
+    }
+
+    paint();
+    return section;
   }
 
   /** The five actions, the thread, and the box for saying something back. */
@@ -1038,14 +1386,22 @@
     topicBox.appendChild(el('p', 'learn__loading', 'Opening…'));
     showPanel(topicBox);
 
-    return api
-      .get(
-        '/api/learn/paths/' + encodeURIComponent(pathId) +
-          '/topics/' + encodeURIComponent(topicId)
-      )
-      .then(function (data) {
+    var at =
+      '/api/learn/paths/' + encodeURIComponent(pathId) +
+      '/topics/' + encodeURIComponent(topicId);
+
+    // The topic and the practice on it are two reads and one screen, so they
+    // go together rather than one after the other.
+    return Promise.all([
+      api.get(at),
+      api.get(at + '/challenges').catch(function () {
+        return { challenge: null, attempted: 0, forms: [] };
+      })
+    ])
+      .then(function (both) {
+        var data = both[0];
         state.ready = data.ready !== false;
-        renderTopic(data);
+        renderTopic(data, both[1]);
         // Opening a topic moves the bookmark, so Home is out of date.
         state.resumeStale = true;
         window.scrollTo({ top: 0, behavior: 'auto' });

@@ -21,6 +21,8 @@ module.exports = [
     id: 'how-the-web-works',
     name: 'How the Web Works',
     kind: 'Foundation',
+    // No code to write in this one, so nothing that asks for any.
+    challenges: ['explain', 'predict', 'investigate', 'debug', 'architecture', 'match'],
     because: 'It is the ground most of the rest of the library stands on',
     tagline: 'What actually happens between typing an address and seeing a page.',
     about:
@@ -256,6 +258,7 @@ module.exports = [
     id: 'git-and-github',
     name: 'Git & GitHub',
     kind: 'Craft',
+    challenges: ['explain', 'predict', 'investigate', 'debug', 'architecture', 'match'],
     because: 'It turns up in every technical job, whatever you end up doing',
     tagline: 'Version control, and the difference between the tool and the website.',
     about:

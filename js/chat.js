@@ -49,25 +49,7 @@
     return node;
   }
 
-  /** "just now", "14 minutes ago", "3 days ago" — no library needed. */
-  function when(iso) {
-    var then = new Date(iso).getTime();
-    if (!then) return '';
-
-    var seconds = Math.max(0, Math.round((Date.now() - then) / 1000));
-    if (seconds < 60) return 'just now';
-
-    var minutes = Math.round(seconds / 60);
-    if (minutes < 60) return minutes + (minutes === 1 ? ' minute ago' : ' minutes ago');
-
-    var hours = Math.round(minutes / 60);
-    if (hours < 24) return hours + (hours === 1 ? ' hour ago' : ' hours ago');
-
-    var days = Math.round(hours / 24);
-    if (days < 30) return days + (days === 1 ? ' day ago' : ' days ago');
-
-    return new Date(iso).toLocaleDateString();
-  }
+  var when = window.Aria.when;
 
   var stuckToBottom = true;
 

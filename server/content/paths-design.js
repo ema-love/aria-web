@@ -13,6 +13,8 @@ module.exports = [
     id: 'ui-ux-fundamentals',
     name: 'UI/UX Fundamentals',
     kind: 'Field',
+    // Judgement and critique. "Predict the output" means nothing here.
+    challenges: ['explain', 'architecture', 'investigate', 'match', 'mini-project'],
     because: 'It is the half of building things that engineers most often skip',
     tagline: 'Designing something that works before designing something that looks good.',
     about:

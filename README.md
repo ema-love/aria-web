@@ -70,7 +70,8 @@ aria-web/
 │   ├── app.css           Application shell — rail, top bar, views
 │   ├── chat.css          The thread, the messages and the composer
 │   ├── explore.css       The map, and one field close up
-│   └── learn.css         The library, one path, and one topic with a lesson
+│   ├── learn.css         The library, a path, a topic, a lesson and practice
+│   └── progress.css      Evidence, kept apart by where it came from
 │
 ├── js/
 │   ├── session.js        API client shared by every page
@@ -81,7 +82,8 @@ aria-web/
 │   ├── chat.js           The conversation: streaming, history, failures
 │   ├── memory.js         The memory panel in Settings
 │   ├── explore.js        The map, and one field close up
-│   ├── learn.js          The library, paths, topics and lessons
+│   ├── learn.js          The library, paths, topics, lessons and practice
+│   ├── progress.js       What has actually happened, read back
 │   └── markdown.js       A small Markdown subset, rendered as DOM
 │
 ├── server/
@@ -96,12 +98,15 @@ aria-web/
 │   ├── explore.js        Stances, visits and what they suggest
 │   ├── paths.js          The curriculum, assembled and checked at boot
 │   ├── learning.js       Where one person is inside it
-│   ├── content/          The field catalogue and the curriculum
+│   ├── challenges.js     Practice: difficulty, hints, verdicts
+│   ├── progress.js       One reading of everything that happened
+│   ├── content/          The field catalogue, the curriculum, challenge forms
 │   ├── ai/
 │   │   ├── aria.js       The model call: streaming, timeouts, failure mapping
 │   │   ├── instructions.js  Who Aria is
 │   │   ├── context.js    What she is told before she answers
 │   │   ├── tutor.js      What she is told before she teaches
+│   │   ├── challenge.js  Setting an exercise, and marking one
 │   │   └── extract.js    Noticing what is worth remembering
 │   ├── routes/
 │   │   ├── auth.js       signup, signin, signout, me
@@ -109,7 +114,9 @@ aria-web/
 │   │   ├── chat.js       conversations and messages
 │   │   ├── memory.js     viewing, correcting and forgetting
 │   │   ├── explore.js    the map, search, one field, and taking a view
-│   │   └── learn.js      the library, paths, topics, progress and lessons
+│   │   ├── learn.js      the library, paths, topics, progress and lessons
+│   │   ├── challenges.js setting, hinting, marking and walking through
+│   │   └── progress.js   one reading of one person's work
 │   └── middleware/
 │       └── requireAuth.js
 │
@@ -161,6 +168,13 @@ name somebody else's.
 | `PUT /api/learn/paths/:path/topics/:topic` | Worked through or not, and how solid it felt. |
 | `POST /api/learn/paths/:path/topics/:topic/ask` | Ask Aria inside the lesson. Streams back as server-sent events. |
 | `DELETE /api/learn/paths/:path/topics/:topic/lesson` | Start that lesson over. |
+| `GET /api/learn/paths/:path/topics/:topic/challenges` | The current challenge on a topic, and the forms this path practises. |
+| `POST /api/learn/paths/:path/topics/:topic/challenges` | Set one. Optionally in a particular form. |
+| `POST /api/challenges/:id/hint` | The next rung of the ladder, and only the next one. |
+| `POST /api/challenges/:id/answer` | Submit an attempt and have it marked. |
+| `POST /api/challenges/:id/walkthrough` | Ask to be shown. Recorded as that, not as a failure. |
+| `DELETE /api/challenges/:id` | Throw away an unattempted one. A marked one stays. |
+| `GET /api/progress` | Everything that has actually happened, for one person. |
 
 ---
 
@@ -197,6 +211,15 @@ One SQLite file, with WAL and foreign keys on.
   topics exist is identical for everybody and lives in the content files. What
   is stored is only what is true of one person — that they started something,
   where they are in it, how solid they said it felt, and the lesson they had.
+- **challenges** — one exercise, written for one person at a difficulty chosen
+  for them, so unlike the curriculum it cannot be content. Two columns never
+  leave the server: `expectation` is what a good answer contains, and `hints`
+  holds all four stages — four staged hints delivered together would be one
+  hint. Both are stripped on the way out, and hints are served one at a time.
+
+There is no table of scores, streaks or points, and no events table. The
+Progress page is a query across the tables above, so every number on it is a
+count of rows that exist because somebody did something.
 
 ---
 
@@ -409,6 +432,90 @@ sentence four times.
 
 ---
 
+## Practice
+
+Reading something and being able to do it are different, and practice is what
+tells them apart. Every topic can set you one exercise at a time, written for
+you.
+
+**Ten forms, and a field is practised the way it is worked.** Explain it in
+your own words, predict what happens, fix the bug, finish the code, write it,
+make the call, tell two things apart, build something small, go and find out,
+work out what is wrong. Each path declares which suit it — a networking topic
+is never asked to complete code, and UI/UX is never asked to predict output —
+and the declaration is checked at boot. **Nothing is multiple choice.** Four
+options in front of a question tests recognition, and recognition is the
+easiest thing in the world to mistake for understanding.
+
+**Difficulty is a reading, and it says so.** It moves on what somebody said
+about their experience, what they said about this topic, how the last few
+attempts went, and what Aria has noticed them struggling with. When it moves,
+the challenge carries the sentence explaining why — *"You said this one still
+feels shaky, so this is pitched gently."* And when nothing moved it, it says
+nothing, including when a reading pushed past the floor or the ceiling: an
+explanation has to be true of the result, not of the intention. The form has to
+carry the difficulty too — "build something small" is never a gentle warm-up,
+however gently it is worded.
+
+**Hints are a ladder, and only one rung is ever in the page.** Four are written
+with the challenge, which is what makes them staged: they are about *this*
+exercise, they are ready instantly, and they cannot drift into a different
+reading of the question later. But they live on the server and are handed over
+one at a time as they are asked for — a nudge, a stronger hint, most of the way
+there, then the explanation. Four staged hints delivered together are one hint.
+What a good answer contains never leaves the server at all.
+
+**Marking teaches.** Aria is told, in as many words, never to answer with just
+"Correct" — say what they got and the part that is actually interesting about
+it; when they are wrong be exact about where and why and stop there. She marks
+what was actually said rather than what she hoped for, and she is told not to
+mention hints or hold them against anybody.
+
+**Asking to be shown is not failing.** Once the ladder is spent there is no
+fifth nudge, because a fifth nudge would be a pretence — there is a
+walkthrough, and it is recorded as its own outcome rather than as a wrong
+answer. A progress page that treats asking for help as a mistake teaches people
+not to ask.
+
+---
+
+## Progress
+
+Every number on this page is a count of rows that exist because somebody did
+something. There is no score, no level, no percentage, no points and no stored
+streak counter — nothing that can drift from the thing it claims to measure, and
+nothing worth optimising.
+
+**Three kinds of claim, kept apart all the way to the screen:**
+
+| | Where it comes from |
+| --- | --- |
+| **What you said** | Confidence typed in by the person. Theirs to change at any time. |
+| **What you showed** | How attempts at practice were actually marked. Evidence of the attempts, not a measure of the person. |
+| **What Aria noticed** | Readings from conversation, held as lightly as they were formed. |
+
+Three columns, three headings, three explanations of where the evidence came
+from. They are never merged and never averaged, because a figure blending a
+feeling on a Tuesday with two marked exercises and a guess would mean nothing at
+all — and the spec for this app is explicit that they must not be blurred.
+
+**Practice is reported as what happened.** "Four landed, two came close, one you
+asked to be walked through" describes seven events; "71%" is a claim about
+somebody's ability made out of seven data points.
+
+**Firsts are derived, not awarded.** Nothing is written when a milestone
+happens, so nothing can be missed by a bug in the code meant to notice it and
+nothing needs backfilling for people who did the thing before the feature
+existed. They are shown as a date and a line — no badge, no confetti, and none
+for turning up. A streak is reported only past three days, and never as
+something to protect: nobody is told they are about to lose anything.
+
+**Recent activity is one query across five tables.** The record already exists
+in each place; duplicating it into an events table would only give it a second
+chance to be wrong.
+
+---
+
 ## Design system
 
 All visual decisions live in `css/variables.css`. Nothing downstream hard-codes
@@ -478,12 +585,17 @@ typed is lost, whether the answer is a field error or a new account.
   at a point that depends on your experience, taught by Aria in whichever way
   makes them land, and resumable — stop mid-path, close the tab, sign back in
   tomorrow and Home tells you where you stopped.
+- Practice: exercises written for you in whichever of ten forms suits the topic,
+  at a difficulty that moves with what you have shown and says why, with hints
+  that arrive one rung at a time and marking that teaches instead of scoring.
+- Progress: what you actually did, with what you said about yourself, what you
+  showed, and what Aria noticed kept in three separate columns.
 
 ## What does not work yet
 
-Build, Progress and Projects are not implemented. Nowhere in the interface
-pretends otherwise — each of those areas shows an honest empty state describing
-what will live there, and none of it uses the word "soon".
+Build and Projects are not implemented. Nowhere in the interface pretends
+otherwise — each shows an honest empty state describing what will live there,
+and none of it uses the word "soon".
 
 Learn's *Build something with it* is a conversation, not a workspace: Aria
 proposes something worth building and the first steps, and says plainly that

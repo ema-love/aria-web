@@ -22,6 +22,8 @@ const chatRoutes = require('./routes/chat');
 const memoryRoutes = require('./routes/memory');
 const exploreRoutes = require('./routes/explore');
 const learnRoutes = require('./routes/learn');
+const challengeRoutes = require('./routes/challenges');
+const progressRoutes = require('./routes/progress');
 const { requirePage, currentUser } = require('./middleware/requireAuth');
 const { CATALOGUE } = require('./validate');
 
@@ -179,6 +181,8 @@ app.use('/api', chatRoutes);
 app.use('/api', memoryRoutes);
 app.use('/api', exploreRoutes);
 app.use('/api', learnRoutes);
+app.use('/api', challengeRoutes);
+app.use('/api', progressRoutes);
 
 app.use('/api', (req, res) => {
   res.status(404).json({ error: 'No such endpoint.' });

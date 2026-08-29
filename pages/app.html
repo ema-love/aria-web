@@ -25,6 +25,7 @@
   <link rel="stylesheet" href="../css/chat.css">
   <link rel="stylesheet" href="../css/explore.css">
   <link rel="stylesheet" href="../css/learn.css">
+  <link rel="stylesheet" href="../css/progress.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -423,7 +424,7 @@
 
         <!-- ── Progress ───────────────────────────────────────────────── -->
         <section class="view" id="view-progress" data-view="progress" tabindex="-1">
-          <div class="view__inner">
+          <div class="view__inner view__inner--wide" data-progress>
             <div class="view__head">
               <p class="eyebrow">Progress</p>
               <h2 class="view__title">Evidence, not a scoreboard.</h2>
@@ -433,13 +434,20 @@
               </p>
             </div>
 
-            <div class="empty">
+            <p class="learn__loading" data-progress-loading>Loading&hellip;</p>
+
+            <!-- Every section below is built from work that happened. Until
+                 some has, this is the whole page and it says so. -->
+            <div class="empty" data-progress-empty hidden>
               <p class="empty__title">Nothing to show you yet.</p>
               <p class="empty__body">
                 This page only ever reflects real work, so it stays quiet until
-                there is some. That is the honest version.
+                there is some. Start a path, take a view on a field, or have a
+                conversation, and it fills itself in.
               </p>
             </div>
+
+            <div data-progress-body hidden></div>
           </div>
         </section>
 
@@ -638,5 +646,6 @@
   <script src="../js/memory.js"></script>
   <script src="../js/explore.js"></script>
   <script src="../js/learn.js"></script>
+  <script src="../js/progress.js"></script>
 </body>
 </html>

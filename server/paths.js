@@ -15,6 +15,7 @@
  */
 
 const fields = require('./fields');
+const { TYPE_IDS } = require('./content/challenge-types');
 const { CATALOGUE } = require('./validate');
 
 const SOURCES = [
@@ -85,6 +86,18 @@ for (const path of PATHS) {
   for (const other of path.prerequisites || []) {
     if (!BY_ID.has(other)) {
       throw new Error(`Path "${path.id}" needs "${other}" first, which does not exist.`);
+    }
+  }
+
+  // A path with no practice forms is a path nobody can practise, and a form
+  // that does not exist would fail at the moment somebody asked for it.
+  if (!path.challenges || !path.challenges.length) {
+    throw new Error(`Path "${path.id}" declares no challenge forms.`);
+  }
+
+  for (const form of path.challenges) {
+    if (TYPE_IDS.indexOf(form) === -1) {
+      throw new Error(`Path "${path.id}" uses unknown challenge form "${form}".`);
     }
   }
 
@@ -186,6 +199,12 @@ function exists(id) {
 
 function sequence(pathId) {
   return SEQUENCE.get(pathId) || [];
+}
+
+/** The forms of practice this path is written to support. */
+function challengeForms(pathId) {
+  const path = get(pathId);
+  return path ? (path.challenges || []).slice() : [];
 }
 
 function topicCount(pathId) {
@@ -380,6 +399,7 @@ module.exports = {
   summary,
   topic,
   sequence,
+  challengeForms,
   topicCount,
   suggestedStart,
   skippable,

@@ -16,6 +16,15 @@ module.exports = [
     id: 'javascript-fundamentals',
     name: 'JavaScript Fundamentals',
     kind: 'Language',
+    challenges: [
+      'explain',
+      'predict',
+      'fix-bug',
+      'complete-code',
+      'write-function',
+      'debug',
+      'mini-project'
+    ],
     because: 'It is the one language that runs everywhere a browser does',
     tagline: 'The language of the browser, taught as ideas rather than syntax.',
     about:
@@ -284,6 +293,15 @@ module.exports = [
     id: 'python-foundations',
     name: 'Python Foundations',
     kind: 'Language',
+    challenges: [
+      'explain',
+      'predict',
+      'fix-bug',
+      'complete-code',
+      'write-function',
+      'debug',
+      'mini-project'
+    ],
     because: 'It is the shortest route from nothing to something that runs',
     tagline: 'A language that gets out of the way, and where that leads.',
     about:

@@ -22,6 +22,11 @@ const { describe, recall } = require('./context');
  *
  * `label` is both what the button says and what the turn is stored as, so a
  * lesson read back a week later still shows what was asked for.
+ *
+ * Being set an exercise is deliberately not one of them. Practice is its own
+ * thing with its own record — a difficulty chosen for the person, staged
+ * hints, a mark that is kept — and having a second, weaker way to ask for one
+ * from inside the lesson would only make it unclear which you were getting.
  */
 const KINDS = {
   explain: {
@@ -69,15 +74,6 @@ const KINDS = {
       'from options. The check question above is a good one to use if it fits. Do ' +
       'not answer them yourself and do not explain the topic again first — ask, ' +
       'and stop.'
-  },
-
-  challenge: {
-    label: 'Give me a challenge',
-    direction:
-      'Give them one concrete thing to go and do with this. Small enough to ' +
-      'finish in half an hour, something they build, run, break or investigate ' +
-      'rather than a quiz. Say plainly what "it worked" looks like so they can ' +
-      'tell. Do not include the solution.'
   },
 
   build: {
