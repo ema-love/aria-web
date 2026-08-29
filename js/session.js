@@ -21,6 +21,31 @@ window.Aria = (function () {
     return error;
   }
 
+  /**
+   * A session can end while a tab is still open — it expires, or somebody
+   * signs out in another window. Left alone, every action from then on fails
+   * with the same message and the page is quietly dead. One refusal from the
+   * server is enough to know: send them to sign in.
+   *
+   * `replace` rather than `href`, so Back does not return to the dead page.
+   *
+   * The /api/auth routes are exempt, and the distinction matters: they are
+   * about starting or ending a session, never about consuming one. A 401 from
+   * signin is a wrong password, and reloading the page over it would wipe the
+   * form and the error along with it.
+   */
+  var redirecting = false;
+
+  function endsSession(path) {
+    return String(path).indexOf('/api/auth/') !== 0;
+  }
+
+  function sessionEnded() {
+    if (redirecting) return;
+    redirecting = true;
+    window.location.replace('/pages/signin.html');
+  }
+
   function request(method, path, body) {
     var options = {
       method: method,
@@ -43,6 +68,8 @@ window.Aria = (function () {
           })
           .then(function (data) {
             if (response.ok) return data;
+
+            if (response.status === 401 && endsSession(path)) sessionEnded();
 
             throw ApiError(
               (data && (data.error || (data.errors && data.errors._))) ||
@@ -83,6 +110,37 @@ window.Aria = (function () {
     });
   }
 
+  /**
+   * Arms the checks a page behind a sign-in needs.
+   *
+   * A page restored from the back/forward cache is a snapshot of a moment that
+   * may be over: the browser hands back the whole live DOM, greeting and all,
+   * without asking the server anything. Someone who has just been signed out
+   * can press Back and see what looks like a working workspace. So on a
+   * restore — and only on a restore, `persisted` says which — ask who is
+   * signed in before letting the page stand.
+   */
+  function watchSession() {
+    window.addEventListener('pageshow', function (event) {
+      if (!event.persisted) return;
+
+      // The cache preserves the whole JS context, this guard included. The
+      // page is live again, so a redirect it started before must not still
+      // count as in flight.
+      redirecting = false;
+
+      api.get('/api/auth/me').then(
+        function (data) {
+          if (!data || !data.user) sessionEnded();
+        },
+        function () {
+          // Unreachable server. Leave the page alone rather than throwing
+          // somebody out over a dropped connection.
+        }
+      );
+    });
+  }
+
   /** Formats a name for greeting: first word only, so "Maya Okonkwo" is "Maya". */
   function firstName(name) {
     if (!name) return '';
@@ -101,6 +159,7 @@ window.Aria = (function () {
     api: api,
     homeFor: homeFor,
     signOut: signOut,
+    watchSession: watchSession,
     firstName: firstName,
     partOfDay: partOfDay
   };

@@ -17,6 +17,8 @@
 
   var api = window.Aria.api;
 
+  window.Aria.watchSession();
+
   var steps = Array.prototype.slice.call(root.querySelectorAll('.step'));
   var TOTAL = steps.length;
 

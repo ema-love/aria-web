@@ -153,6 +153,14 @@ Three tables in one SQLite file, with WAL and foreign keys on.
 - Static files are mounted directory by directory rather than at the project
   root, so `server/`, `data/`, `node_modules/` and `.env` are not reachable over
   HTTP.
+- Nothing under `/api`, and no page whose content depends on being signed in,
+  may be stored: they are sent `Cache-Control: no-store`. Without it a browser
+  will replay a cached `/api/profile` on a history navigation, so a signed-out
+  person sees their own account looking live — and a shared cache in front of
+  the app could do far worse.
+- A request that arrives malformed or oversized is answered as the client error
+  it is (400 or 413) rather than a 500, with no internal detail and no stack in
+  the log.
 - Request bodies are capped at 32 KB. Every write is validated server-side
   against the option catalogue; the browser's copy of the rules is a convenience,
   never an authority.

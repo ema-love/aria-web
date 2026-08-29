@@ -86,15 +86,22 @@ app.use(
  * data/, node_modules/ and .env are simply not reachable over HTTP.
  * ------------------------------------------------------------------ */
 
-const staticOptions = { maxAge: PRODUCTION ? '1h' : 0, redirect: false };
+/**
+ * CSS and JS carry no fingerprint in the filename, so they are served with
+ * ETag revalidation rather than a long max-age: one cheap conditional request
+ * per file, and never a stale stylesheet against new markup. Fonts and icons
+ * are content-stable and can be cached hard.
+ */
+const revalidate = { maxAge: 0, redirect: false };
 
-app.use('/css', express.static(path.join(ROOT, 'css'), staticOptions));
-app.use('/js', express.static(path.join(ROOT, 'js'), staticOptions));
+app.use('/css', express.static(path.join(ROOT, 'css'), revalidate));
+app.use('/js', express.static(path.join(ROOT, 'js'), revalidate));
 app.use(
   '/assets',
   express.static(path.join(ROOT, 'assets'), {
-    ...staticOptions,
-    maxAge: PRODUCTION ? '30d' : 0 // fonts and icons are content-stable
+    redirect: false,
+    maxAge: PRODUCTION ? '30d' : 0,
+    immutable: PRODUCTION
   })
 );
 
@@ -111,20 +118,30 @@ function homeFor(userRow) {
 
 app.get('/', (req, res) => res.sendFile(page('index.html')));
 
+/**
+ * Which of these a person may see depends on whether they are signed in, so
+ * none of them may be stored either — a cached copy would be served straight
+ * back on a history navigation, past the checks below.
+ */
+const privatePage = (req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  next();
+};
+
 // Signing in when you already are is just a slow way of asking for Home.
 for (const name of ['signin', 'signup']) {
-  app.get(`/pages/${name}.html`, (req, res) => {
+  app.get(`/pages/${name}.html`, privatePage, (req, res) => {
     const user = currentUser(req);
     if (user) return res.redirect(homeFor(user));
     res.sendFile(page(`pages/${name}.html`));
   });
 }
 
-app.get('/pages/onboarding.html', requirePage, (req, res) => {
+app.get('/pages/onboarding.html', privatePage, requirePage, (req, res) => {
   res.sendFile(page('pages/onboarding.html'));
 });
 
-app.get('/pages/app.html', requirePage, (req, res) => {
+app.get('/pages/app.html', privatePage, requirePage, (req, res) => {
   // Aria needs to know who she is talking to before the workspace means
   // anything, so an unfinished profile is sent back to onboarding.
   if (!req.user.onboarding_completed) return res.redirect('/pages/onboarding.html');
@@ -134,6 +151,20 @@ app.get('/pages/app.html', requirePage, (req, res) => {
 /* ------------------------------------------------------------------ *
  * API
  * ------------------------------------------------------------------ */
+
+/**
+ * Nothing under /api may be stored.
+ *
+ * These responses carry one person's name, address and profile, and they are
+ * distinguished only by a cookie. Without this the browser is free to keep
+ * them — and it does: a back navigation will happily replay a cached
+ * /api/profile, so a signed-out person sees their own account looking live.
+ * Any shared cache in front of the app could do far worse.
+ */
+app.use('/api', (req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  next();
+});
 
 /** The option catalogue. Reference data, identical for everyone. */
 app.get('/api/options', (req, res) => res.json(CATALOGUE));
@@ -153,8 +184,31 @@ app.use((req, res) => {
   res.status(404).sendFile(page('pages/not-found.html'));
 });
 
+/** What to say about a request that arrived broken, rather than a fault here. */
+function clientMessage(error) {
+  if (error && error.type === 'entity.too.large') {
+    return 'That was more than Aria can take in one go.';
+  }
+  if (error && error.type === 'entity.parse.failed') {
+    return 'That request didn’t arrive in one piece.';
+  }
+  return 'Aria couldn’t make sense of that request.';
+}
+
 // eslint-disable-next-line no-unused-vars -- Express identifies error handlers by arity
 app.use((error, req, res, next) => {
+  const status = Number(error && (error.status || error.statusCode)) || 500;
+
+  // A malformed or oversized body is the caller's mistake. Answering it with a
+  // 500 blames the wrong side, and logging a stack for it buries the failures
+  // that actually matter.
+  if (status >= 400 && status < 500) {
+    if (req.path.startsWith('/api')) {
+      return res.status(status).json({ error: clientMessage(error) });
+    }
+    return res.status(status).sendFile(page('pages/not-found.html'));
+  }
+
   console.error(error);
 
   const message = 'Something went wrong on our side. That one is not your fault.';

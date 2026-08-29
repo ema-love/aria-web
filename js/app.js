@@ -158,6 +158,8 @@
 
   var api = window.Aria.api;
 
+  window.Aria.watchSession();
+
   var catalogue = null;
   var account = null;
   var profile = null;
@@ -627,11 +629,8 @@
       loadDraft();
     })
     .catch(function (error) {
-      // The session expired underneath an open tab.
-      if (error.status === 401) {
-        window.location.href = '/pages/signin.html';
-        return;
-      }
-      settingsSay(error.message);
+      // A 401 has already sent the person to sign in; anything else is worth
+      // saying out loud.
+      if (error.status !== 401) settingsSay(error.message);
     });
 })();
