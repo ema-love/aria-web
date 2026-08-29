@@ -68,7 +68,8 @@ aria-web/
 │   ├── style.css         Public site — landing, account and message screens
 │   ├── onboarding.css    Onboarding layout
 │   ├── app.css           Application shell — rail, top bar, views
-│   └── chat.css          The thread, the messages and the composer
+│   ├── chat.css          The thread, the messages and the composer
+│   └── explore.css       The map, and one field close up
 │
 ├── js/
 │   ├── session.js        API client shared by every page
@@ -78,6 +79,7 @@ aria-web/
 │   ├── app.js            Shell: hash router, profile, Home, Settings
 │   ├── chat.js           The conversation: streaming, history, failures
 │   ├── memory.js         The memory panel in Settings
+│   ├── explore.js        The map, and one field close up
 │   └── markdown.js       A small Markdown subset, rendered as DOM
 │
 ├── server/
@@ -88,6 +90,9 @@ aria-web/
 │   ├── validate.js       The option catalogue and every input check
 │   ├── conversations.js  Threads and messages, always scoped to their owner
 │   ├── memory.js         What she keeps beyond one conversation
+│   ├── fields.js         The map of technology, assembled and checked at boot
+│   ├── explore.js        Stances, visits and what they suggest
+│   ├── content/          The field catalogue, eight files by area
 │   ├── ai/
 │   │   ├── aria.js       The model call: streaming, timeouts, failure mapping
 │   │   ├── instructions.js  Who Aria is
@@ -97,7 +102,8 @@ aria-web/
 │   │   ├── auth.js       signup, signin, signout, me
 │   │   ├── profile.js    profile, account, complete onboarding
 │   │   ├── chat.js       conversations and messages
-│   │   └── memory.js     viewing, correcting and forgetting
+│   │   ├── memory.js     viewing, correcting and forgetting
+│   │   └── explore.js    the map, search, one field, and taking a view
 │   └── middleware/
 │       └── requireAuth.js
 │
@@ -135,6 +141,10 @@ name somebody else's.
 | `PATCH /api/memory/:id` | Correct one. |
 | `DELETE /api/memory/:id` | Forget one. |
 | `DELETE /api/memory` | Forget all of it. Requires `{"confirm": true}`. |
+| `GET /api/explore` | The whole map, plus where you stand on it and what is worth a closer look. |
+| `GET /api/explore/search?q=` | Search across every field. |
+| `GET /api/fields/:id` | One field in full. Opening it counts as a visit. |
+| `PUT /api/fields/:id/stance` | Interested, exploring, not for me — or `null` to clear. |
 
 ---
 
@@ -156,6 +166,11 @@ Three tables in one SQLite file, with WAL and foreign keys on.
   message. Every statement takes a user id alongside the conversation id, and
   the ownership check is in the SQL rather than in a caller that might forget
   it: a conversation that is not yours answers as though it never existed.
+- **field_interests** and **field_visits** — where somebody stands on a field,
+  and where they have been looking. Two tables rather than one because they
+  answer different questions: a stance is a decision the person made, a visit
+  is something that happened. Mixing them would let a stance be created by
+  accident, just by reading a page.
 - **memories** — what Aria keeps beyond one conversation. `normalized_key`
   names the *subject* of a memory rather than its wording, and is unique per
   person, so learning the same thing twice updates one row instead of making a
@@ -277,6 +292,44 @@ words, with how she came by each. Any of it can be corrected in place or
 forgotten, and all of it can be cleared behind a confirmation that says what
 it will and will not take.
 
+## Explore
+
+Thirty-four fields across eight areas, written to answer the question people
+actually have — what is this like to do all day — before the one job adverts
+answer. Backend does not open with "backend developers build server-side
+systems"; it opens with the fact that something had to remember you.
+
+Each field carries what it is, a normal day, the roles it gets called, the
+skills and tools that matter, what people get wrong about it, where people
+start, where it can lead, and one small thing you can go and try in ten
+minutes. No salary figures and no stereotypes about who does what.
+
+**The map knows itself.** Relationships are declared once in the content and
+made symmetric at boot: if Backend says it overlaps with DevOps, DevOps shows
+Backend too. A reference to a field that does not exist throws on startup
+rather than serving a dead link — which caught a mistake the first time it ran.
+
+**Search is weighted by where a term is found.** A name match outranks a tool
+match, which outranks a mention in prose, and matching is on whole words —
+without that, searching "rust" recommends Product Management, because its
+prose contains "trust".
+
+**Suggestions are observations, never verdicts.** Nobody is told what to
+become. Each suggestion carries the reason it is there — "You have been reading
+about Networking", "It keeps coming up in what you tell Aria" — drawn from the
+profile, from what they have actually opened, from what they have saved, and
+from what Aria has picked up in conversation. Reasons are kept with their
+weight so the one shown is the strongest rather than the first to arrive. A
+suggestion whose basis cannot be stated is a guess dressed as advice, and this
+is the kind of thing people act on.
+
+Anything already decided on is left out of suggestions entirely: handing
+somebody back the box they ticked is not a discovery. A field marked "not for
+me" is dimmed on the map rather than hidden, because people change their minds.
+
+**Ask Aria about this** carries the field into a new conversation, so she is
+not asked cold.
+
 ## Design system
 
 All visual decisions live in `css/variables.css`. Nothing downstream hard-codes
@@ -339,6 +392,9 @@ typed is lost, whether the answer is a field error or a new account.
   question gets a different answer for a beginner than for someone experienced.
 - Memory that outlives a conversation, with a panel in Settings where every
   piece of it can be read, corrected, forgotten or cleared.
+- Explore: thirty-four fields of technology, searchable, connected to each
+  other, with somewhere to stand on each and a route straight into a
+  conversation about any of them.
 
 ## What does not work yet
 

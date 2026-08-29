@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="../css/app.css">
   <link rel="stylesheet" href="../css/chat.css">
+  <link rel="stylesheet" href="../css/explore.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -250,24 +251,70 @@
 
         <!-- ── Explore ────────────────────────────────────────────────── -->
         <section class="view" id="view-explore" data-view="explore" tabindex="-1">
-          <div class="view__inner">
-            <div class="view__head">
-              <p class="eyebrow">Explore</p>
-              <h2 class="view__title">The map of technology, without the sales pitch.</h2>
-              <p class="view__sub">
-                Fields, roles, tools and the honest version of what people in them
-                actually do all day.
-              </p>
+          <div class="view__inner view__inner--wide" data-explore>
+
+            <!-- The map. Hidden while a single field is open. -->
+            <div data-explore-map>
+              <div class="view__head">
+                <p class="eyebrow">Explore</p>
+                <h2 class="view__title">The map of technology, without the sales pitch.</h2>
+                <p class="view__sub">
+                  Thirty-four fields, what people in them actually do all day, and how
+                  they connect to each other.
+                </p>
+              </div>
+
+              <form class="explore__search" data-explore-search role="search">
+                <label class="visually-hidden" for="explore-q">Search the map</label>
+                <svg class="explore__search-icon" width="16" height="16" viewBox="0 0 16 16"
+                     fill="none" aria-hidden="true">
+                  <circle cx="7" cy="7" r="4.6" stroke="currentColor" stroke-width="1.4"/>
+                  <path d="m10.6 10.6 3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                </svg>
+                <input class="explore__search-input" id="explore-q" type="search"
+                       autocomplete="off" placeholder="A language, a tool, a job title, or a word&hellip;">
+                <button class="explore__search-clear" type="button" data-explore-clear hidden>
+                  <span class="visually-hidden">Clear the search</span>
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                    <path d="m3.5 3.5 7 7m0-7-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                  </svg>
+                </button>
+              </form>
+
+              <!-- Suggestions, each carrying the reason it is here. -->
+              <section class="explore__block" data-explore-suggestions hidden>
+                <p class="section-label">Worth a closer look</p>
+                <div class="suggestions" data-suggestion-list></div>
+              </section>
+
+              <section class="explore__block" data-explore-recent hidden>
+                <p class="section-label">Where you have been</p>
+                <div class="chip-row" data-recent-list></div>
+              </section>
+
+              <section class="explore__block" data-explore-saved hidden>
+                <p class="section-label">Saved</p>
+                <div class="saved-groups" data-saved-list></div>
+              </section>
+
+              <section class="explore__block">
+                <div class="explore__filters" data-explore-filters role="group"
+                     aria-label="Filter by area"></div>
+                <p class="explore__count" data-explore-count role="status" aria-live="polite"></p>
+                <div class="field-grid" data-field-grid></div>
+                <div class="empty" data-explore-none hidden>
+                  <p class="empty__title">Nothing matches that.</p>
+                  <p class="empty__body">
+                    Try a language, a tool, a job title, or the word for the thing you
+                    are curious about. The map is wide but it is not infinite.
+                  </p>
+                </div>
+              </section>
             </div>
 
-            <div class="empty">
-              <p class="empty__title">The map isn&rsquo;t drawn yet.</p>
-              <p class="empty__body">
-                When it is, you&rsquo;ll be able to wander through fields, see how they
-                connect, try a small taste of one, and mark the ones worth a second
-                look.
-              </p>
-            </div>
+            <!-- One field, in full. -->
+            <div data-field-detail hidden></div>
+
           </div>
         </section>
 
@@ -531,5 +578,6 @@
   <script src="../js/app.js"></script>
   <script src="../js/chat.js"></script>
   <script src="../js/memory.js"></script>
+  <script src="../js/explore.js"></script>
 </body>
 </html>

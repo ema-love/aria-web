@@ -556,6 +556,33 @@
     if (window.location.hash.replace(/^#\/?/, '').split('/')[0] === 'chat') load();
   }
 
+  /* ------------------------------------------------------------------ *
+   * Arriving from somewhere else
+   *
+   * Explore hands a question over when somebody asks about a field. It opens
+   * a fresh conversation rather than appending to whatever was last open, so
+   * the thread is about the thing they asked about.
+   * ------------------------------------------------------------------ */
+
+  window.AriaChat = {
+    ask: function (text) {
+      window.location.hash = '#/chat';
+
+      return load()
+        .then(function () {
+          return state.ready ? startNew() : null;
+        })
+        .then(function () {
+          if (!state.ready) return;
+          input.value = text;
+          send();
+        })
+        .catch(function () {
+          // Chat will have said what went wrong in its own thread.
+        });
+    }
+  };
+
   window.addEventListener('hashchange', maybeLoad);
   window.addEventListener('aria:profile', function (event) {
     state.profile = event.detail && event.detail.profile;

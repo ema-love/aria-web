@@ -1,0 +1,500 @@
+/* ==========================================================================
+   Aria — Explore
+   The map, and one field seen close up.
+   ========================================================================== */
+
+.explore__block { margin-bottom: var(--s-12); }
+
+/* --------------------------------------------------------------------------
+   Search
+   -------------------------------------------------------------------------- */
+
+.explore__search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-bottom: var(--s-10);
+  max-width: 34rem;
+}
+
+.explore__search-icon {
+  position: absolute;
+  left: 0.9rem;
+  color: var(--ink-faint);
+  pointer-events: none;
+}
+
+.explore__search-input {
+  width: 100%;
+  height: 3rem;
+  padding: 0 2.5rem 0 2.6rem;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  font-size: var(--fs-sm);
+  color: var(--ink);
+  appearance: none;
+}
+
+.explore__search-input::placeholder { color: var(--ink-faint); }
+.explore__search-input::-webkit-search-cancel-button { display: none; }
+
+.explore__search-input:focus {
+  outline: none;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(74, 92, 245, 0.16);
+}
+
+.explore__search-clear {
+  position: absolute;
+  right: 0.75rem;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  color: var(--ink-muted);
+}
+
+.explore__search-clear:hover { background: rgba(22, 22, 19, 0.07); color: var(--ink); }
+
+/* --------------------------------------------------------------------------
+   Suggestions — each carrying the reason it is here
+   -------------------------------------------------------------------------- */
+
+.suggestions {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: 0.6rem;
+}
+
+.suggestion {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.9rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-left: 3px solid var(--lime-deep);
+  border-radius: var(--r-xs) var(--r-md) var(--r-md) var(--r-xs);
+  text-align: left;
+  transition: transform var(--t-fast) var(--ease),
+              border-color var(--t-fast) var(--ease);
+}
+
+.suggestion:hover {
+  transform: translateY(-2px);
+  border-color: var(--line);
+  border-left-color: var(--lime-deep);
+}
+
+.suggestion__name {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  color: var(--ink);
+}
+
+/* The reason is the point. A suggestion without one is a guess. */
+.suggestion__reason {
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+/* --------------------------------------------------------------------------
+   Chips, for recent and saved
+   -------------------------------------------------------------------------- */
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.chip {
+  padding: 0.45rem 0.85rem;
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-pill);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--ink-soft);
+  transition: border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+
+.chip:hover { border-color: var(--line); color: var(--ink); }
+
+/* Sits under a section label of its own, so it needs air to avoid reading
+   as a second heading stacked on the first. */
+.saved-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+  margin-top: var(--s-2);
+}
+
+.saved-group__label {
+  margin-bottom: 0.5rem;
+  font-size: var(--fs-eyebrow);
+  font-weight: 700;
+  letter-spacing: var(--ls-eyebrow);
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+/* --------------------------------------------------------------------------
+   Area filters
+   -------------------------------------------------------------------------- */
+
+.explore__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: var(--s-5);
+}
+
+.filter {
+  padding: 0.45rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: transparent;
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--ink-soft);
+  transition: background var(--t-fast) var(--ease),
+              color var(--t-fast) var(--ease),
+              border-color var(--t-fast) var(--ease);
+}
+
+.filter:hover { background: rgba(22, 22, 19, 0.05); color: var(--ink); }
+
+.filter[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--ink-invert);
+}
+
+.explore__count {
+  margin-bottom: var(--s-4);
+  font-size: var(--fs-xs);
+  color: var(--ink-faint);
+}
+
+/* --------------------------------------------------------------------------
+   The grid of fields
+   -------------------------------------------------------------------------- */
+
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 0.6rem;
+}
+
+.field-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-height: 8.5rem;
+  padding: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-lg);
+  text-align: left;
+  transition: transform var(--t-base) var(--ease),
+              border-color var(--t-base) var(--ease),
+              box-shadow var(--t-base) var(--ease);
+}
+
+.field-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--line);
+  box-shadow: var(--shadow-md);
+}
+
+.field-card__category {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: var(--ls-eyebrow);
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.field-card__name {
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.field-card__tagline {
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+/* A stance is a decision, so it is visible from the map without opening
+   anything. "Not for me" is dimmed rather than hidden — people change. */
+.field-card__stance {
+  align-self: flex-start;
+  margin-top: auto;
+  padding: 0.12rem 0.5rem;
+  border-radius: var(--r-pill);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.field-card__stance--interested { background: rgba(212, 250, 92, 0.55); color: #3f4a15; }
+.field-card__stance--exploring  { background: rgba(184, 231, 209, 0.6);  color: #24503d; }
+.field-card__stance--not-for-me { background: rgba(22, 22, 19, 0.07);    color: var(--ink-muted); }
+
+.field-card--not-for-me { opacity: 0.55; }
+.field-card--not-for-me:hover { opacity: 1; }
+
+/* --------------------------------------------------------------------------
+   One field, close up
+   -------------------------------------------------------------------------- */
+
+.field__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: var(--s-6);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.field__back:hover { color: var(--ink); }
+
+.field__head { margin-bottom: var(--s-8); }
+
+.field__name {
+  margin-top: var(--s-3);
+  font-family: var(--font-display);
+  font-size: clamp(1.875rem, 1.2rem + 2vw, 2.5rem);
+  font-weight: 800;
+  letter-spacing: -0.032em;
+  color: var(--ink);
+}
+
+.field__tagline {
+  margin-top: var(--s-3);
+  font-size: var(--fs-lead);
+  line-height: var(--lh-body);
+  color: var(--ink-muted);
+  max-width: 44ch;
+}
+
+/* The opening paragraph carries the weight: it is the answer to "what is
+   this, really", and it is set to be read rather than scanned. */
+.field__what {
+  margin-top: var(--s-6);
+  padding: var(--s-6);
+  background: var(--surface);
+  border-radius: var(--r-xl);
+  font-size: var(--fs-lead);
+  line-height: 1.6;
+  color: var(--ink);
+  max-width: 62ch;
+}
+
+.field__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: var(--s-6);
+}
+
+.field__stances {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: var(--s-6);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--line-soft);
+}
+
+.field__stances-label {
+  margin-right: 0.4rem;
+  font-size: var(--fs-xs);
+  color: var(--ink-muted);
+}
+
+.field__section { margin-top: var(--s-12); }
+
+.field__section-title {
+  margin-bottom: var(--s-4);
+  font-family: var(--font-display);
+  font-size: var(--fs-h3);
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  color: var(--ink);
+}
+
+.field__columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: var(--s-6);
+}
+
+/* Our own marker, so the browser's is turned off — otherwise every item
+   gets two. */
+.field__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.field__list li { padding-left: 1rem; position: relative; }
+
+.field__list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--lime-deep);
+}
+
+.field__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.field__tag {
+  padding: 0.3rem 0.6rem;
+  background: var(--cream-deep);
+  border-radius: var(--r-xs);
+  font-size: var(--fs-xs);
+  color: var(--ink-soft);
+}
+
+.field__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: 0.6rem;
+}
+
+.field__card {
+  padding: var(--s-5);
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-lg);
+}
+
+.field__card-title {
+  font-weight: 650;
+  font-size: var(--fs-sm);
+  color: var(--ink);
+}
+
+.field__card-body {
+  margin-top: 0.4rem;
+  font-size: var(--fs-xs);
+  line-height: 1.55;
+  color: var(--ink-muted);
+}
+
+/* Myth and truth, set as a correction rather than a bullet. */
+.field__myth {
+  padding: var(--s-5);
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-lg);
+}
+
+.field__myth-claim {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--ink-muted);
+  text-decoration: line-through;
+  text-decoration-color: var(--coral);
+  text-decoration-thickness: 1.5px;
+}
+
+.field__myth-truth {
+  margin-top: 0.5rem;
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+/* The taste of a field: something small enough to do now. */
+.field__taste {
+  padding: var(--s-6);
+  background: var(--lime);
+  border-radius: var(--r-2xl);
+  color: var(--ink);
+}
+
+.field__taste-title {
+  font-family: var(--font-display);
+  font-size: var(--fs-h3);
+  font-weight: 800;
+  letter-spacing: -0.022em;
+}
+
+.field__taste-body {
+  margin-top: 0.5rem;
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+  opacity: 0.82;
+}
+
+.field__taste-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: var(--s-5) 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.field__taste-steps li {
+  position: relative;
+  padding-left: 2rem;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  counter-increment: step;
+}
+
+.field__taste-steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: -0.05em;
+  display: grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--lime);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.explore__loading {
+  padding-block: var(--s-12);
+  font-size: var(--fs-sm);
+  color: var(--ink-faint);
+}
+
+@media (max-width: 46rem) {
+  .field__what { padding: var(--s-5); }
+}

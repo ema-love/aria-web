@@ -120,6 +120,34 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_memories_key
 CREATE INDEX IF NOT EXISTS idx_memories_active
   ON memories (user_id, active, updated_at DESC);
 
+/*
+ * Where somebody stands on a field, and where they have been looking.
+ *
+ * Two tables rather than one because they answer different questions: a
+ * stance is a decision the person made, a visit is something that happened.
+ * Mixing them would mean a stance could be created by accident, just by
+ * reading a page.
+ */
+CREATE TABLE IF NOT EXISTS field_interests (
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  field_id   TEXT    NOT NULL,
+  stance     TEXT    NOT NULL CHECK (stance IN ('interested', 'exploring', 'not-for-me')),
+  created_at TEXT    NOT NULL,
+  updated_at TEXT    NOT NULL,
+  PRIMARY KEY (user_id, field_id)
+);
+
+CREATE TABLE IF NOT EXISTS field_visits (
+  user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  field_id     TEXT    NOT NULL,
+  visits       INTEGER NOT NULL DEFAULT 0,
+  last_seen_at TEXT    NOT NULL,
+  PRIMARY KEY (user_id, field_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_field_visits_recent
+  ON field_visits (user_id, last_seen_at DESC);
+
 CREATE TABLE IF NOT EXISTS sessions (
   sid        TEXT    PRIMARY KEY,
   expires_at INTEGER NOT NULL,
