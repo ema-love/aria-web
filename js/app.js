@@ -190,6 +190,16 @@
       .filter(Boolean);
   }
 
+  // Chat draws its opening suggestions from the same profile and the same
+  // catalogue. Published here so it is fetched once, not twice.
+  window.AriaApp = { labelOf: labelOf, labelsOf: labelsOf };
+
+  function announceProfile() {
+    window.dispatchEvent(
+      new CustomEvent('aria:profile', { detail: { user: account, profile: profile } })
+    );
+  }
+
   /** Joins a list the way a person would say it out loud. */
   function sentenceList(items, limit) {
     var list = items.slice(0, limit || items.length);
@@ -577,6 +587,7 @@
 
           renderAccount();
           renderHome();
+          announceProfile();
           loadDraft();
 
           settingsStatus('Saved');
@@ -624,6 +635,7 @@
 
       renderAccount();
       renderHome();
+      announceProfile();
 
       settingsGroups().forEach(renderOptionGroup);
       loadDraft();

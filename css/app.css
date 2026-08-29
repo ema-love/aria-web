@@ -400,13 +400,6 @@ html:not(.js) #view-home { display: block; }
   overflow: hidden;
 }
 
-.chat__canvas {
-  flex: 1;
-  display: grid;
-  place-items: center;
-  padding: clamp(2rem, 1rem + 3vw, 3.5rem);
-}
-
 .chat__composer {
   display: flex;
   align-items: flex-end;

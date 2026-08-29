@@ -22,6 +22,7 @@
   <link rel="stylesheet" href="../css/components.css">
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="../css/app.css">
+  <link rel="stylesheet" href="../css/chat.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -200,42 +201,36 @@
         <!-- ── Chat ───────────────────────────────────────────────────── -->
         <section class="view" id="view-chat" data-view="chat" tabindex="-1">
           <div class="view__inner view__inner--wide">
-            <div class="chat">
+            <div class="chat" data-chat>
 
               <div class="chat__rail">
                 <div class="chat__rail-head">
                   <p class="chat__rail-title">Conversations</p>
-                  <button class="btn btn--secondary btn--sm" type="button" disabled>New</button>
+                  <button class="btn btn--secondary btn--sm" type="button" data-new-chat>New</button>
                 </div>
-                <p class="chat__rail-empty">
+
+                <p class="chat__rail-empty" data-chat-empty>
                   Nothing here yet. Every conversation you have will keep itself in
                   this list.
                 </p>
+
+                <div class="chat__list" data-chat-list role="list"></div>
               </div>
 
               <div class="chat__thread">
-                <div class="chat__canvas">
-                  <div class="empty empty--centered empty--bare">
-                    <span class="aria-mark aria-mark--lg" data-state="thinking" aria-hidden="true"></span>
-                    <p class="empty__title">This is where you and Aria will talk.</p>
-                    <p class="empty__body">
-                      Her side of the conversation isn&rsquo;t switched on yet. Everything
-                      around it &mdash; the thread, the history, the composer &mdash;
-                      is built and waiting for her.
-                    </p>
-                  </div>
-                </div>
+                <div class="thread" data-thread role="log" aria-live="polite"
+                     aria-label="Conversation with Aria"></div>
 
-                <form class="chat__composer" data-inert-form>
+                <form class="chat__composer" data-composer>
                   <label class="visually-hidden" for="composer">Message Aria</label>
                   <textarea class="chat__input" id="composer" rows="1"
                             placeholder="Ask Aria anything about technology&hellip;"
                             data-autosize></textarea>
-                  <button class="btn btn--primary" type="submit" disabled>Send</button>
+                  <button class="btn btn--primary" type="submit" data-send>Send</button>
                 </form>
-                <p class="chat__composer-hint">
-                  Aria isn&rsquo;t answering yet. Anything you type here stays exactly
-                  where you put it.
+
+                <p class="chat__composer-hint" data-composer-hint>
+                  <kbd>Enter</kbd> to send, <kbd>Shift</kbd> + <kbd>Enter</kbd> for a new line.
                 </p>
               </div>
 
@@ -469,6 +464,8 @@
   </div>
 
   <script src="../js/session.js"></script>
+  <script src="../js/markdown.js"></script>
   <script src="../js/app.js"></script>
+  <script src="../js/chat.js"></script>
 </body>
 </html>

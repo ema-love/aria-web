@@ -419,18 +419,6 @@
   border-radius: var(--r-xl);
 }
 
-.empty--centered {
-  align-items: center;
-  text-align: center;
-}
-
-/* Sits inside a surface that is already a card — no second frame. */
-.empty--bare {
-  border: 0;
-  background: transparent;
-  padding: 0;
-}
-
 .empty__title {
   font-family: var(--font-display);
   font-size: var(--fs-h3);

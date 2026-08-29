@@ -38,6 +38,9 @@ Copy `.env.example` to `.env`. It is not committed and should never be.
 | `SESSION_SECRET` | Signs the session cookie. Generate one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. **Required in production** — the server refuses to start without it. In development a throwaway is generated per run, which signs everyone out on restart. |
 | `NODE_ENV` | `production` turns on secure cookies, asset caching and hides internal error detail. |
 | `DATABASE_PATH` | Where the SQLite file lives, relative to the project root. Defaults to `data/aria.db`. |
+| `OPENAI_API_KEY` | What Aria thinks with. Read only by the server; it never reaches the browser. Without it everything else works and Chat says plainly that she cannot talk. |
+| `ARIA_MODEL` | The model to use. Defaults to `gpt-4o-mini`. |
+| `OPENAI_BASE_URL` | Only needed to talk to an OpenAI-compatible endpoint that is not OpenAI — a proxy, a gateway, or a local server. |
 
 ---
 
@@ -64,14 +67,17 @@ aria-web/
 │   ├── components.css    Shared pieces: buttons, fields, options, empty states
 │   ├── style.css         Public site — landing, account and message screens
 │   ├── onboarding.css    Onboarding layout
-│   └── app.css           Application shell — rail, top bar, views
+│   ├── app.css           Application shell — rail, top bar, views
+│   └── chat.css          The thread, the messages and the composer
 │
 ├── js/
 │   ├── session.js        API client shared by every page
 │   ├── site.js           Landing page: sticky header, scroll reveals, anchors
 │   ├── auth.js           Account forms: validation and submission
 │   ├── onboarding.js     The five questions, saved as they are answered
-│   └── app.js            Shell: hash router, profile, Home, Settings
+│   ├── app.js            Shell: hash router, profile, Home, Settings
+│   ├── chat.js           The conversation: streaming, history, failures
+│   └── markdown.js       A small Markdown subset, rendered as DOM
 │
 ├── server/
 │   ├── server.js         Express app, static serving, page routes, sessions
@@ -79,9 +85,15 @@ aria-web/
 │   ├── session-store.js  Sessions kept in that same database
 │   ├── users.js          User and profile reads and writes
 │   ├── validate.js       The option catalogue and every input check
+│   ├── conversations.js  Threads and messages, always scoped to their owner
+│   ├── ai/
+│   │   ├── aria.js       The model call: streaming, timeouts, failure mapping
+│   │   ├── instructions.js  Who Aria is
+│   │   └── context.js    What she is told before she answers
 │   ├── routes/
 │   │   ├── auth.js       signup, signin, signout, me
-│   │   └── profile.js    profile, account, complete onboarding
+│   │   ├── profile.js    profile, account, complete onboarding
+│   │   └── chat.js       conversations and messages
 │   └── middleware/
 │       └── requireAuth.js
 │
@@ -111,6 +123,10 @@ name somebody else's.
 | `PATCH /api/profile` | Save part or all of it. Onboarding sends one answer at a time; Settings sends the whole form. |
 | `POST /api/profile/complete` | Mark onboarding finished. |
 | `PATCH /api/account` | Change your name, and your sign-in address. Changing the address requires your current password. |
+| `GET /api/conversations` | Your conversations, newest first, and whether Aria has a model behind her. |
+| `POST /api/conversations` | Start an empty one. |
+| `GET /api/conversations/:id` | One thread and its messages. |
+| `POST /api/conversations/:id/messages` | Say something. The reply streams back as server-sent events. |
 
 ---
 
@@ -128,6 +144,10 @@ Three tables in one SQLite file, with WAL and foreign keys on.
   so the column can never hold arbitrary text.
 - **sessions** — `sid`, `expires_at`, `data`. Sessions live in the same file as
   everything else, so restarting the server does not sign anybody out.
+- **conversations** and **messages** — one thread per conversation, one row per
+  message. Every statement takes a user id alongside the conversation id, and
+  the ownership check is in the SQL rather than in a caller that might forget
+  it: a conversation that is not yours answers as though it never existed.
 
 ---
 
@@ -176,6 +196,37 @@ Known gaps, for a later hardening pass: there is no rate limit on sign-in
 attempts, and no password reset.
 
 ---
+
+## Aria's brain
+
+`server/ai/` is three small files, and the split is the point:
+
+- **`instructions.js`** is her character, and nothing else. It is written as
+  rules about what to do rather than a list of adjectives, because a model told
+  it is curious will say so, whereas one told never to restate a failed
+  explanation in new words will actually change approach.
+- **`context.js`** decides what she is told before she answers: her
+  instructions, a short prose description of the person, and as much of this
+  conversation as fits. History is cut from the far end, oldest first, whole
+  messages only — sending the entire thread every time costs more on every
+  exchange and buries the current question under old ones.
+- **`aria.js`** is the call itself, over plain `fetch`. The whole surface
+  needed is chat completions with streaming, which is small enough that an SDK
+  would have added more to reason about than it removed.
+
+Replies stream. The question is saved before the model is asked, so a failure
+mid-thought never loses what somebody typed. If she got partway and then
+stopped, what she managed to say is kept; if she never got a word out, the
+question is taken back off the thread and handed to the composer, so nothing is
+lost and nothing is left hanging.
+
+Every way this can fail — no key configured, a refusal upstream, a rate limit,
+a stream that dies, an answer that comes back empty — is said in the thread
+where it happened, in a sentence, with a way forward.
+
+Conversation titles come from the first thing said in them. Naming a thread
+with a model call would cost a request per conversation for a label nobody
+reads twice.
 
 ## Design system
 
@@ -234,12 +285,18 @@ typed is lost, whether the answer is a field error or a new account.
 - A Home that greets you by name and reads your profile back to you, and a
   Settings page where every part of it can be changed — including the address
   you sign in with, behind your password.
+- Real conversations with Aria, streamed as she writes, saved per person and
+  picked up where you left them. She is told who she is talking to, so the same
+  question gets a different answer for a beginner than for someone experienced.
 
 ## What does not work yet
 
-Aria's conversation, the Explore map, learning paths, progress and the build
-workspace are not implemented. Nowhere in the interface pretends otherwise —
-each of those areas shows an honest empty state describing what will live there.
+The Explore map, learning paths, progress and the build workspace are not
+implemented. Nowhere in the interface pretends otherwise — each of those areas
+shows an honest empty state describing what will live there.
+
+Aria remembers the conversation she is in and nothing before it. She is told to
+say so rather than pretend to recall an earlier chat.
 
 ---
 

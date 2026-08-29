@@ -18,6 +18,7 @@ const session = require('express-session');
 const SqliteSessionStore = require('./session-store');
 const authRoutes = require('./routes/auth');
 const profileRoutes = require('./routes/profile');
+const chatRoutes = require('./routes/chat');
 const { requirePage, currentUser } = require('./middleware/requireAuth');
 const { CATALOGUE } = require('./validate');
 
@@ -171,6 +172,7 @@ app.get('/api/options', (req, res) => res.json(CATALOGUE));
 
 app.use('/api/auth', authRoutes);
 app.use('/api', profileRoutes);
+app.use('/api', chatRoutes);
 
 app.use('/api', (req, res) => {
   res.status(404).json({ error: 'No such endpoint.' });

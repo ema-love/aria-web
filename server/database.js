@@ -59,6 +59,33 @@ CREATE TABLE IF NOT EXISTS profiles (
   updated_at          TEXT    NOT NULL
 );
 
+/*
+ * Conversations belong to exactly one person. Every read in the app joins on
+ * user_id as well as the conversation id, so knowing an id is never enough to
+ * see somebody else's thread — the cascade keeps the messages with them.
+ */
+CREATE TABLE IF NOT EXISTS conversations (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title      TEXT    NOT NULL,
+  created_at TEXT    NOT NULL,
+  updated_at TEXT    NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_conversations_user
+  ON conversations (user_id, updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS messages (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  conversation_id INTEGER NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+  role            TEXT    NOT NULL CHECK (role IN ('user', 'assistant')),
+  content         TEXT    NOT NULL,
+  created_at      TEXT    NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_messages_conversation
+  ON messages (conversation_id, id);
+
 CREATE TABLE IF NOT EXISTS sessions (
   sid        TEXT    PRIMARY KEY,
   expires_at INTEGER NOT NULL,
