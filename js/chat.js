@@ -51,6 +51,35 @@
 
   var when = window.Aria.when;
 
+  /**
+   * "Want me to turn this into a project?"
+   *
+   * Offered under one reply, when somebody has plainly said they want to
+   * build something. It is a sentence with a button, not a modal and not a
+   * banner that follows them down the thread — scrolling past it is a
+   * perfectly good way to decline, and it does not ask twice.
+   *
+   * Accepting carries nothing but the conversation's id. Build asks the
+   * server what this conversation would start as, and the server reads their
+   * own words back out of their own conversation.
+   */
+  function buildOffer(build) {
+    var offer = el('div', 'build-offer');
+
+    offer.appendChild(
+      el('p', 'build-offer__line', 'That sounds like something you could actually make.')
+    );
+
+    var take = el('button', 'btn btn--secondary btn--sm', 'Turn it into a project');
+    take.type = 'button';
+    take.addEventListener('click', function () {
+      window.location.hash = '#/build/start/' + build.from + '/' + build.ref;
+    });
+
+    offer.appendChild(take);
+    return offer;
+  }
+
   var stuckToBottom = true;
 
   thread.addEventListener('scroll', function () {
@@ -441,6 +470,10 @@
               body.textContent = '';
               body.appendChild(markdown.render(answer));
               state.messages.push(data.message);
+              // Inside the reply, not beside it: the offer is part of what she
+              // said back, and the message layout puts anything else at the
+              // article's own alignment rather than the text's.
+              if (data.build) body.appendChild(buildOffer(data.build));
               keepUp();
             }
 

@@ -277,6 +277,16 @@
     });
     actions.appendChild(ask);
 
+    // Reading about a field tells you what it sounds like. An afternoon of
+    // doing a small piece of it tells you what it feels like, which is the
+    // question Explore is actually for.
+    var tryIt = el('button', 'btn btn--secondary', 'Try it with a small project');
+    tryIt.type = 'button';
+    tryIt.addEventListener('click', function () {
+      go('#/build/start/explore/' + field.id);
+    });
+    actions.appendChild(tryIt);
+
     head.appendChild(actions);
     head.appendChild(stanceControls(field));
     detailBox.appendChild(head);

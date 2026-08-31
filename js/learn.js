@@ -164,7 +164,6 @@
   }
 
   var homeSlot = document.querySelector('[data-home-resume-card]');
-  var homeEmpty = document.querySelector('[data-home-resume-empty]');
 
   function paintResume() {
     var block = root.querySelector('[data-learn-resume-block]');
@@ -180,7 +179,9 @@
       homeSlot.textContent = '';
       if (state.resume) homeSlot.appendChild(resumeCard(state.resume));
     }
-    if (homeEmpty) homeEmpty.hidden = Boolean(state.resume);
+    // Build can also have something to offer here, so whether the empty note
+    // shows is not this file's decision to make alone.
+    window.Aria.homeOffers('learn', Boolean(state.resume));
   }
 
   function loadResume(force) {
@@ -1349,7 +1350,39 @@
       )
     );
 
+    box.appendChild(buildOffer(data));
+
     return box;
+  }
+
+  /**
+   * Doing something with it.
+   *
+   * A topic is understood twice: once reading it, and once when something you
+   * built with it did not work and you found out why. This is the second one,
+   * and it is an offer rather than a step — the path is complete without it.
+   *
+   * The link carries the path and topic and nothing else. What Build opens
+   * with is composed on the server from the topic itself.
+   */
+  function buildOffer(data) {
+    var offer = el('div', 'close-out__build');
+
+    offer.appendChild(
+      el(
+        'p',
+        'close-out__build-line',
+        'The version of this you remember in a month is the one you had to use.'
+      )
+    );
+
+    var take = button('btn btn--secondary btn--sm', 'Build something small with it');
+    take.addEventListener('click', function () {
+      go('#/build/start/learn/' + data.path.id + '/' + data.topic.id);
+    });
+
+    offer.appendChild(take);
+    return offer;
   }
 
   function footer(data) {

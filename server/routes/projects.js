@@ -16,6 +16,10 @@
  *   POST   /api/projects/:id/run         what the sandboxed frame reported
  *   POST   /api/projects/:id/message     ask Aria; her steps stream back
  *   POST   /api/projects/:id/undo        put her last batch of changes back
+ *   GET    /api/projects/seed            what a topic, field or conversation
+ *                                        would start as
+ *   PUT    /api/projects/:id/open        remember which file was open
+ *   DELETE /api/projects/:id/memory/:factId  forget one thing about it
  *
  * Every route resolves the project by (id, session user). A project that is
  * not yours does not exist as far as these are concerned, and no route takes
@@ -26,8 +30,10 @@ const express = require('express');
 
 const projects = require('../projects');
 const users = require('../users');
+const seeds = require('../seeds');
 const aria = require('../ai/aria');
 const builder = require('../ai/builder');
+const notes = require('../ai/notes');
 const { requireAuth } = require('../middleware/requireAuth');
 
 const router = express.Router();
@@ -55,12 +61,20 @@ function saySomethingWentWrong(res, error, fallback) {
 
 /** The whole workspace payload for one project. */
 function workspace(project) {
+  const presented = projects.present(project);
+
   return {
-    project: projects.present(project),
+    project: presented,
     files: projects.tree(project.id),
     events: projects.events(project.id),
     run: projects.lastRun(project.id),
     undoable: projects.lastBatch(project.id),
+    // Everything needed to put somebody back where they were: what she knows
+    // about it, what has happened to it, and which file was open.
+    memory: projects.facts(project.id),
+    activity: projects.activity(project.id),
+    came_from: seeds.describeOrigin(presented.origin),
+    statuses: projects.STATUSES,
     limits: projects.LIMITS,
     ready: aria.available()
   };
@@ -88,6 +102,14 @@ router.post('/projects', requireAuth, (req, res) => {
   });
 
   if (made.error) return res.status(400).json({ error: made.error });
+
+  // Where it came from is re-derived here from the reference the browser was
+  // looking at, never taken from the request as text. A stale or invented
+  // reference simply produces a project with no origin, which is fine.
+  if (body.from) {
+    const found = seeds.seed(req.user.id, String(body.from), body.ref);
+    if (found) projects.setOrigin(made.project.id, found.origin);
+  }
 
   // A plan Aria drafted travels with the project, and its files are written
   // now: agreeing to a plan is agreeing to the files in it.
@@ -152,6 +174,56 @@ router.post('/projects/plan', requireAuth, async (req, res) => {
   }
 });
 
+router.get('/projects/seed', requireAuth, (req, res) => {
+  const from = typeof req.query.from === 'string' ? req.query.from : '';
+  const ref = typeof req.query.ref === 'string' ? req.query.ref : '';
+
+  const found = seeds.seed(req.user.id, from, ref);
+
+  // Not an error. A topic that no longer exists, or a conversation that was
+  // deleted, means Build opens the way it always did.
+  if (!found) return res.json({ seed: null });
+
+  res.json({ seed: { want: found.want, from, ref, label: found.origin.label } });
+});
+
+/**
+ * The one project Home offers to carry on with.
+ *
+ * The most recently touched one that is not finished and not deliberately
+ * paused — offering to resume something somebody has just marked complete is
+ * the software insisting it knows better.
+ */
+router.get('/projects/resume', requireAuth, (req, res) => {
+  const open = projects
+    .list(req.user.id)
+    .filter((project) => project.status !== 'complete' && project.status !== 'paused');
+
+  if (!open.length) return res.json({ resume: null });
+
+  const project = open[0];
+
+  res.json({
+    resume: {
+      project,
+      // Her own record of what was being done, when there is one. Otherwise
+      // the honest version rather than an invented sentence.
+      line: project.task
+        ? `Last time: ${project.task}.`
+        : project.latest
+          ? project.latest.summary
+          : 'Not much in it yet.'
+    }
+  });
+});
+
+/**
+ * What a topic, a field or a conversation would start as.
+ *
+ * The browser says what it is looking at; the sentence comes back from here.
+ * Nothing is created — this only fills in the box on the Build page, so that
+ * somebody can read it, change it, or decide against it.
+ */
 router.get('/projects/:id', requireAuth, (req, res) => {
   const project = owned(req, res);
   if (!project) return;
@@ -169,17 +241,70 @@ router.patch('/projects/:id', requireAuth, (req, res) => {
   if (body.mode !== undefined && projects.MODES.indexOf(body.mode) === -1) {
     return res.status(400).json({ error: 'That is not one of the ways of working.' });
   }
+  if (body.status !== undefined && projects.STATUSES.indexOf(body.status) === -1) {
+    return res.status(400).json({ error: 'That is not one of the states a project can be in.' });
+  }
+  if (body.task !== undefined && typeof body.task !== 'string') {
+    return res.status(400).json({ error: 'A task is a line of text.' });
+  }
 
   const changes = {};
   for (const field of ['name', 'goal', 'mode']) {
     if (body[field] !== undefined) changes[field] = body[field];
   }
 
-  if (!Object.keys(changes).length) {
+  const touchesStatus = body.status !== undefined;
+  const touchesTask = body.task !== undefined;
+
+  if (!Object.keys(changes).length && !touchesStatus && !touchesTask) {
     return res.status(400).json({ error: 'There was nothing to change.' });
   }
 
-  res.json({ project: projects.present(projects.update(req.user.id, project.id, changes)) });
+  if (Object.keys(changes).length) projects.update(req.user.id, project.id, changes);
+
+  // Set by them, not by her — which is recorded, and is why she stops
+  // proposing one afterwards.
+  if (touchesStatus) projects.setStatus(req.user.id, project.id, body.status, 'them');
+  if (touchesTask) projects.setTask(project.id, body.task);
+
+  res.json({
+    project: projects.present(projects.find(req.user.id, project.id)),
+    activity: projects.activity(project.id)
+  });
+});
+
+/**
+ * Which file was open.
+ *
+ * Sent as they switch files rather than as they type, and deliberately its
+ * own tiny endpoint: it is not a change to the project and should not travel
+ * with one, or bump anything that means "last edited".
+ */
+router.put('/projects/:id/open', requireAuth, (req, res) => {
+  const project = owned(req, res);
+  if (!project) return;
+
+  const body = req.body || {};
+  projects.markOpen(req.user.id, project.id, typeof body.path === 'string' ? body.path : null);
+
+  res.json({ ok: true });
+});
+
+/**
+ * Forgetting one thing Aria holds about the project.
+ *
+ * The same right that exists over personal memory. Something she got wrong
+ * about a project is worse than something she never noticed, because the
+ * next turn is built on top of it.
+ */
+router.delete('/projects/:id/memory/:factId', requireAuth, (req, res) => {
+  const project = owned(req, res);
+  if (!project) return;
+
+  const gone = projects.forgetFactId(project.id, req.params.factId);
+  if (!gone) return res.status(404).json({ error: 'She isn’t holding that.' });
+
+  res.json({ memory: projects.facts(project.id) });
 });
 
 router.delete('/projects/:id', requireAuth, (req, res) => {
@@ -225,7 +350,15 @@ router.put('/projects/:id/file', requireAuth, (req, res) => {
   const result = projects.writeFile(project.id, body.path, body.content, null);
   if (result.error) return res.status(400).json({ error: result.error });
 
-  res.json({ path: result.path, files: projects.tree(project.id) });
+  // A file appearing is worth a line of history. Saving one for the ninth
+  // time is not, which is why this is on `created` and not on the write.
+  if (result.created) projects.note(project.id, 'file-added', `Added ${result.path}.`, null);
+
+  res.json({
+    path: result.path,
+    files: projects.tree(project.id),
+    activity: projects.activity(project.id)
+  });
 });
 
 router.post('/projects/:id/rename', requireAuth, (req, res) => {
@@ -249,7 +382,13 @@ router.delete('/projects/:id/file', requireAuth, (req, res) => {
 
   if (result.error) return res.status(404).json({ error: result.error });
 
-  res.json({ deleted: result.path, files: projects.tree(project.id) });
+  projects.note(project.id, 'file-removed', `Removed ${result.path}.`, null);
+
+  res.json({
+    deleted: result.path,
+    files: projects.tree(project.id),
+    activity: projects.activity(project.id)
+  });
 });
 
 /* ------------------------------------------------------------------ *
@@ -313,6 +452,9 @@ router.post('/projects/:id/message', requireAuth, async (req, res) => {
       tree: projects.tree(project.id),
       events: projects.events(project.id).filter((event) => event.id !== asked.id),
       run: projects.lastRun(project.id),
+      // What she already knows about this project, so a decision settled two
+      // sessions ago is not taken again from scratch.
+      facts: projects.facts(project.id),
       open,
       message,
       // Each tool as it runs, so the workspace shows the work rather than a
@@ -344,6 +486,32 @@ router.post('/projects/:id/message', requireAuth, async (req, res) => {
       files: projects.tree(project.id),
       exhausted: Boolean(done.exhausted)
     });
+
+    // Her reply is already on the screen by now. What follows is Aria taking
+    // notes on her own work — what is now true about the project, where it is
+    // up to, and whether anything happened that is worth recounting later.
+    // It cannot fail the turn: the reply is sent, and `keep` never throws.
+    const kept = await notes.keep({
+      userId: req.user.id,
+      project: projects.find(req.user.id, project.id),
+      message,
+      said,
+      changed: done.changed,
+      tree: projects.tree(project.id)
+    });
+
+    if (kept && !kept.skipped) {
+      send('noted', {
+        project: projects.present(projects.find(req.user.id, project.id)),
+        memory: projects.facts(project.id),
+        activity: projects.activity(project.id),
+        // So the workspace can say what she noticed rather than silently
+        // rearranging a panel while somebody is reading it.
+        learned: kept.learned + kept.revised,
+        forgotten: kept.forgotten,
+        moment: kept.activity || null
+      });
+    }
   } catch (error) {
     // Nothing came back, so the question does not sit in the build log on its
     // own with no answer under it.

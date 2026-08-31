@@ -123,12 +123,25 @@ Saying what you did:
  * What she is told about the project
  * ------------------------------------------------------------------ */
 
-function brief({ project, tree, open, run }) {
+const FACT_HEADING = {
+  architecture: 'How it is put together',
+  stack: 'What it is built from',
+  storage: 'Where its data lives',
+  decision: 'Decided',
+  convention: 'Convention here',
+  constraint: 'Working within',
+  bug: 'Known to be wrong',
+  next: 'Next'
+};
+
+function brief({ project, tree, open, run, facts }) {
   const lines = [];
 
   lines.push(`Project: ${project.name}`);
   if (project.goal) lines.push(`What it is for: ${project.goal}`);
   if (project.stack) lines.push(`Stack: ${project.stack}`);
+  lines.push(`Status: ${project.status}.`);
+  if (project.task) lines.push(`What they were last working on: ${project.task}`);
   lines.push(
     project.kind === 'web'
       ? 'Kind: a web project — plain HTML, CSS and JavaScript, opened as index.html.'
@@ -141,6 +154,25 @@ function brief({ project, tree, open, run }) {
     for (const file of tree) lines.push(`- ${file.path} (${file.bytes} bytes)`);
   } else {
     lines.push('It has no files yet.');
+  }
+
+  // What was settled earlier, so the third session on a project does not
+  // re-litigate the storage decision made in the first.
+  if (facts && facts.length) {
+    lines.push('');
+    lines.push('What you already know about this project:');
+    for (const fact of facts.slice(0, 24)) {
+      const heading = FACT_HEADING[fact.fact_type] || 'Noted';
+      lines.push(
+        fact.confidence === 'low'
+          ? `- ${heading} (you were not certain): ${fact.content}`
+          : `- ${heading}: ${fact.content}`
+      );
+    }
+    lines.push(
+      'If any of that turns out to be wrong or out of date, say so plainly rather ' +
+        'than working around it.'
+    );
   }
 
   if (open) {
@@ -234,7 +266,7 @@ function parseArguments(raw) {
  * the batch id the changes were recorded under — the batch is what Undo puts
  * back.
  */
-async function work({ user, profile, project, tree, events, run, open, message, onStep }) {
+async function work({ user, profile, project, tree, events, run, open, facts, message, onStep }) {
   const kit = tools.session(project);
 
   const conversation = [
@@ -242,7 +274,7 @@ async function work({ user, profile, project, tree, events, run, open, message, 
     { role: 'system', content: BUILD_RULES },
     { role: 'system', content: MODE_RULES[project.mode] || MODE_RULES.with },
     { role: 'system', content: `About the person you are building with:\n\n${describe(user, profile)}` },
-    { role: 'system', content: `The project as it stands:\n\n${brief({ project, tree, open, run })}` }
+    { role: 'system', content: `The project as it stands:\n\n${brief({ project, tree, open, run, facts })}` }
   ]
     .concat(recent(events))
     .concat([{ role: 'user', content: message }]);

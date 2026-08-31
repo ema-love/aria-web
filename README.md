@@ -86,6 +86,7 @@ aria-web/
 │   ├── learn.js          The library, paths, topics, lessons and practice
 │   ├── progress.js       What has actually happened, read back
 │   ├── build.js          Projects, the editor, and the sandboxed preview
+│   │                     — and the Projects page and Home's carry-on card
 │   └── markdown.js       A small Markdown subset, rendered as DOM
 │
 ├── server/
@@ -102,7 +103,8 @@ aria-web/
 │   ├── learning.js       Where one person is inside it
 │   ├── challenges.js     Practice: difficulty, hints, verdicts
 │   ├── progress.js       One reading of everything that happened
-│   ├── projects.js       Project files, changes and the path grammar
+│   ├── projects.js       Project files, changes, status, memory and history
+│   ├── seeds.js          Where a project comes from, composed on the server
 │   ├── content/          The field catalogue, the curriculum, challenge forms
 │   ├── ai/
 │   │   ├── aria.js       The model call: streaming, timeouts, failure mapping
@@ -112,6 +114,7 @@ aria-web/
 │   │   ├── challenge.js  Setting an exercise, and marking one
 │   │   ├── tools.js      What she can do to a project, and who may
 │   │   ├── builder.js    The orchestration loop, and planning a project
+│   │   ├── notes.js      What she makes of a build turn afterwards
 │   │   └── extract.js    Noticing what is worth remembering
 │   ├── routes/
 │   │   ├── auth.js       signup, signin, signout, me
@@ -122,7 +125,7 @@ aria-web/
 │   │   ├── learn.js      the library, paths, topics, progress and lessons
 │   │   ├── challenges.js setting, hinting, marking and walking through
 │   │   ├── progress.js   one reading of one person's work
-│   │   └── projects.js   projects, files, running output and building
+│   │   └── projects.js   projects, files, running output, building and seeds
 │   └── middleware/
 │       └── requireAuth.js
 │
@@ -185,7 +188,7 @@ name somebody else's.
 | `POST /api/projects` | Start one. A plan sent with it becomes its files. |
 | `POST /api/projects/plan` | Ask Aria what she would build. Writes nothing. |
 | `GET /api/projects/:id` | One project: files, the build so far, the last run. |
-| `PATCH /api/projects/:id` | Rename it, restate the goal, change how you work together. |
+| `PATCH /api/projects/:id` | Rename it, restate the goal, change how you work together, set where it is up to or what you are on. |
 | `DELETE /api/projects/:id` | Remove it and everything in it. |
 | `GET /api/projects/:id/file?path=` | Read one file. |
 | `PUT /api/projects/:id/file` | Write one file. |
@@ -194,6 +197,10 @@ name somebody else's.
 | `POST /api/projects/:id/run` | What the sandboxed frame printed, so Aria can read it. |
 | `POST /api/projects/:id/message` | Ask Aria to work. Her steps stream back as they happen. |
 | `POST /api/projects/:id/undo` | Put her last batch of changes back. |
+| `GET /api/projects/resume` | The one project Home offers to carry on with. |
+| `GET /api/projects/seed?from=&ref=` | What a topic, field or conversation would start as. Composed on the server; creates nothing. |
+| `PUT /api/projects/:id/open` | Remember which file was open, so reopening puts you back. |
+| `DELETE /api/projects/:id/memory/:factId` | Forget one thing Aria holds about the project. |
 
 ---
 
@@ -243,6 +250,18 @@ One SQLite file, with WAL and foreign keys on.
   bug that cannot occur rather than a filter that has to stay ahead of the next
   encoding trick. `project_changes` keeps what was there before every edit
   Aria makes, under one batch id per turn, which is what Undo puts back.
+  `projects` also carries where it is up to, what was last being worked on,
+  which file was open, and what it grew out of. `status_set_by` records whether
+  a status was Aria's reading or the person's, and she defers to theirs.
+- **project_memories** — what Aria knows about one project, and a different
+  table from `memories` rather than a column on it. These facts belong to the
+  project: nothing reads the table without a project id, and a project id
+  cannot be obtained without its owner's session, so a project's decisions
+  cannot reach an unrelated conversation. The unique key is per project, so
+  learning the same thing twice updates one row.
+- **project_activity** — the handful of moments worth recounting, kept apart
+  from `project_events`, which holds every turn. Most build turns add nothing
+  here.
 
 There is no table of scores, streaks or points, and no events table. The
 Progress page is a query across the tables above, so every number on it is a
@@ -315,6 +334,16 @@ because it is the part of the app that runs somebody's code:
   on projects; a bounded number of tool calls per turn. Project routes get a
   256 KB body limit because they carry whole files; everything else stays at
   32 KB.
+- **A project's memory is reachable only through that project.** No function
+  that reads it takes anything but a project id, and a project id is only ever
+  obtained by resolving `(id, session user)`. There is no query in the app that
+  returns one person's project facts to another, and none that carries a
+  project's decisions into an unrelated conversation.
+- **What a project starts from is composed on the server.** A topic, a field or
+  a conversation can seed the Build box, but the browser sends only the
+  reference; the sentence is written from the catalogue, or from the person's
+  own words read back out of their own conversation. A conversation id that is
+  not theirs resolves to nothing, exactly as it does everywhere else.
 
 There is no confirmation link when the address changes, because Aria has no way
 to send one — a pending-address flow whose email never arrives would be a worse
@@ -644,6 +673,93 @@ by Aria, but Aria will not pretend to run it.
 
 ---
 
+## Projects
+
+A Build session is a conversation with files attached. A project is what that
+becomes when you close the tab and come back a fortnight later, and the
+difference between the two is entirely in what survives.
+
+**Where it is up to.** Six words — planning, building, debugging, polishing,
+complete, paused — chosen because they are what somebody would say about their
+own project. Nothing is a gate: nothing is blocked by being in one of them, and
+a project can go from complete back to debugging on a Tuesday, because that is
+what happens. Aria proposes one from what actually just happened; the moment you
+set it yourself that is the answer, and she stops proposing. Being told a
+project is paused and having it announce itself as building again is software
+not listening, and it is prevented in the storage layer rather than in a prompt.
+
+**What you were in the middle of.** One line — "Getting notes to survive a
+reload" — recorded by Aria at the end of a turn and shown on the card, in the
+rail and on Home. It is the whole reason coming back to a project is possible
+rather than a re-read of everything.
+
+**What she knows about the project.** A separate table from what she knows about
+the person, and separate for the same reason it is shown in a separate panel:
+these facts belong to this project. Where the data lives, what was decided, the
+convention being followed, what is known to be wrong, what is next. They travel
+into every build turn in that project, so a decision settled in the first session
+is not taken again from scratch in the third — and they travel nowhere else.
+
+Two things make that last part structural rather than careful. Nothing reads the
+table without a project id, and a project id cannot be obtained without its
+owner's session. So "Aria mentions your expense tracker while you are asking
+about something unrelated" is not a bug being avoided; there is no code path
+that does it. Anything she has wrong can be removed in one press, which matters
+more than it looks: a wrong fact about a project is worse than a missing one,
+because the next thing she builds sits on top of it.
+
+**A guess is never shown as a fact.** Confidence is carried from the note-taking
+pass through to the panel, and a low-confidence fact is marked as uncertain both
+on screen and in what she is told at the start of the next turn.
+
+**What has happened to it.** The handful of moments somebody would actually
+recount — it started, a file appeared, a feature landed, a bug went, the shape
+changed, the status moved — and not the turn-by-turn account, which is the build
+conversation and is already there. Most build turns produce nothing here. A
+history that records everything is the conversation again with worse formatting.
+
+The mechanical moments are recorded where they plainly happen. The judged ones —
+a feature working, a real bug going away — come from Aria's note-taking pass,
+which runs **after her reply has been sent**, never throws, and is gated so that
+a turn where she read two files and answered a question does not cost a model
+call at all.
+
+**Coming back.** Opening a project restores its files, its build conversation,
+the last run's output, what she knows, what has happened, and the file you had
+open. That last one is small and is the difference between coming back to a
+project and coming back to a directory listing.
+
+**No project-management clutter.** No progress bar, because there is no number
+that could honestly go in one. No assignee, priority, due date or sprint,
+because this is somebody's own workshop. Every number on a project card is a
+count of rows that exist because somebody did something.
+
+### Everything leads into building
+
+Explore, Learn and Chat are not separate products that happen to share a rail.
+
+| From | What it offers |
+| --- | --- |
+| **Chat** | When somebody plainly says they want to build something, the reply carries an offer to turn it into a project. Attached to that one reply — not a banner that follows them down the thread, and it does not ask twice. |
+| **Learn** | A finished topic offers a small build using it. An offer, not a step: the path is complete without it. |
+| **Explore** | A field offers a small project in it. Reading about a field tells you what it sounds like; an afternoon of doing a piece of it tells you what it feels like, which is the question Explore is for. |
+
+All three carry a reference and nothing else — a topic id, a field id, a
+conversation id. **The sentence Build opens with is composed on the server** from
+the thing they were looking at: the catalogue's own words for a field or topic,
+and for a conversation, their own words read back out of their own conversation.
+If the browser sent the sentence, the wording that steers a whole project's plan
+would be whatever a request body happened to contain, and "carry appropriate
+context" would mean "carry whatever you are handed".
+
+Accepting still creates nothing. It fills in the box and drafts a plan; the plan
+is read, argued with or dropped, exactly as if it had been typed.
+
+A reference that no longer resolves — a deleted conversation, a retired field —
+opens Build the way it always opens, with no error and nobody told off.
+
+---
+
 ## Design system
 
 All visual decisions live in `css/variables.css`. Nothing downstream hard-codes
@@ -720,13 +836,17 @@ typed is lost, whether the answer is a field error or a new account.
   showed, and what Aria noticed kept in three separate columns.
 - Build: real projects with real files, planned with Aria before anything is
   written, edited by either of you, run in a sandboxed frame whose output she
-  can read, and undoable in one press. Projects lists what you have.
+  can read, and undoable in one press.
+- Projects that persist: where each one is up to, what you were in the middle
+  of, what Aria knows about *that project* and nowhere else, and the handful of
+  things that have actually happened to it. Reopening restores the files, the
+  conversation, the last run and the file you had open.
+- Explore, Learn and Chat all lead into building. A field offers a project in
+  it, a finished topic offers a small build using it, and saying you want to
+  build something gets an offer to turn it into one — each opening Build with a
+  sentence composed on the server from what you were actually looking at.
 
 ## What does not work yet
-
-Projects is a list rather than the workspace hub it will become — it shows what
-you have and opens it in Build, which is enough to stop a section of the app
-being a lie about what exists.
 
 Build runs plain HTML, CSS and JavaScript. Anything else can be written and
 read and discussed, and Aria says plainly that she cannot run it rather than
@@ -734,10 +854,11 @@ pretending. There is no package manager, no terminal and no network from
 inside a project, and she is told all three so she does not describe the
 workspace wrongly.
 
-Learn's *Build something with it* is a conversation, not a workspace: Aria
-proposes something worth building and the first steps, and says plainly that
-she cannot create files or run anything yet rather than producing output as
-though she had.
+Learn's *Build something with it* lesson is still a conversation rather than a
+workspace: inside a lesson Aria has no tools, and she says so rather than
+producing output as though she had run something. The route into a real
+workspace is the offer at the end of the topic, which opens Build with the
+topic already written into it.
 
 Aria carries what she has noticed about you between conversations, but not the
 transcripts themselves: she can know you are learning Python without being able

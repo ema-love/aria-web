@@ -843,3 +843,28 @@
   .topic__idea { padding: var(--s-5); }
   .lesson__composer { flex-direction: column; align-items: stretch; }
 }
+
+/* --------------------------------------------------------------------------
+   Doing something with a topic
+
+   An offer at the end of a topic, not a step in it. The path is complete
+   without this, and the wording says so rather than implying a gap.
+   -------------------------------------------------------------------------- */
+
+.close-out__build {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+  margin-top: var(--s-5);
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--line-soft);
+}
+
+.close-out__build-line {
+  flex: 1 1 16rem;
+  min-width: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--ink-muted);
+}

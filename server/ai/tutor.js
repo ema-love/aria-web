@@ -80,10 +80,13 @@ const KINDS = {
     label: 'Build something with it',
     direction:
       'Propose one small thing worth building that genuinely uses this idea, and ' +
-      'the first three steps of it. Small enough to finish in an evening. You ' +
-      'cannot create files, run code or build it for them — say so plainly if it ' +
-      'comes up, and talk them through it instead. Never produce output as ' +
-      'though you had run something.'
+      'the first three steps of it. Small enough to finish in an evening. In ' +
+      'this conversation you have no way to create files or run anything — if ' +
+      'that comes up, say so plainly and talk them through it instead, and ' +
+      'never produce output as though you had run something. There is a ' +
+      'button under this topic that opens a real workspace where you can ' +
+      'build it together; mention it once if it is obviously what they want, ' +
+      'and do not keep pointing at it.'
   },
 
   reply: {

@@ -281,6 +281,21 @@ CREATE TABLE IF NOT EXISTS projects (
   mode        TEXT    NOT NULL DEFAULT 'with'
                       CHECK (mode IN ('teach', 'with', 'for')),
   plan        TEXT,
+  -- Where it is up to, in the person's terms rather than a workflow engine's.
+  -- Aria proposes it from what actually happened; they can always say
+  -- otherwise, and what they say stands until they change it again.
+  status      TEXT    NOT NULL DEFAULT 'planning'
+                      CHECK (status IN ('planning', 'building', 'debugging',
+                                        'polishing', 'complete', 'paused')),
+  status_set_by TEXT  NOT NULL DEFAULT 'aria' CHECK (status_set_by IN ('aria', 'them')),
+  -- The one line answering "what was I doing?" when they come back to it.
+  task        TEXT,
+  -- The file that was open when they left, so reopening puts them back.
+  open_path   TEXT,
+  -- What this grew out of: a conversation, a topic, a field, or nothing.
+  origin      TEXT,
+  origin_ref  TEXT,
+  origin_label TEXT,
   created_at  TEXT    NOT NULL,
   updated_at  TEXT    NOT NULL,
   opened_at   TEXT
@@ -361,6 +376,62 @@ CREATE TABLE IF NOT EXISTS project_runs (
   ran_at     TEXT    NOT NULL
 );
 
+/*
+ * What Aria knows about one project.
+ *
+ * Deliberately a different table from the personal one, not a column on
+ * it. A
+ * project's facts — that its storage is localStorage, that the date format
+ * was settled on early, that the totals row is still wrong — belong to the
+ * project and nowhere else. Carrying them into an unrelated conversation
+ * would be Aria talking about somebody's expense tracker while they asked
+ * about something else, and there is no query here that can do it: nothing
+ * reads this table without a project id, and no project is reachable without
+ * its owner's session.
+ *
+ * The unique key is what makes learning the same thing twice an update
+ * rather than a second row, and it is enforced by the schema rather than by
+ * whatever noticed it getting the key right.
+ */
+CREATE TABLE IF NOT EXISTS project_memories (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  project_id     INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  fact_type      TEXT    NOT NULL,
+  content        TEXT    NOT NULL,
+  normalized_key TEXT    NOT NULL,
+  confidence     TEXT    NOT NULL DEFAULT 'medium'
+                         CHECK (confidence IN ('low', 'medium', 'high')),
+  created_at     TEXT    NOT NULL,
+  updated_at     TEXT    NOT NULL,
+  active         INTEGER NOT NULL DEFAULT 1,
+  UNIQUE (project_id, normalized_key)
+);
+
+CREATE INDEX IF NOT EXISTS idx_project_memories
+  ON project_memories (project_id, active, updated_at DESC);
+
+/*
+ * What has happened to a project that was worth happening.
+ *
+ * Not the build conversation — that is project_events, and it holds every
+ * turn. This holds the handful of moments somebody would actually recount:
+ * it started, a file appeared, a feature landed, a bug that had been there a
+ * while went away, the shape of it changed. Most build turns produce nothing
+ * here, which is the point; a history that records everything is the
+ * conversation again with worse formatting.
+ */
+CREATE TABLE IF NOT EXISTS project_activity (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  kind       TEXT    NOT NULL,
+  summary    TEXT    NOT NULL,
+  detail     TEXT,
+  created_at TEXT    NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_project_activity
+  ON project_activity (project_id, id DESC);
+
 CREATE TABLE IF NOT EXISTS sessions (
   sid        TEXT    PRIMARY KEY,
   expires_at INTEGER NOT NULL,
@@ -371,6 +442,38 @@ CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions (expires_at);
 `;
 
 db.exec(SCHEMA);
+
+/*
+ * Columns added to tables that already exist.
+ *
+ * CREATE TABLE IF NOT EXISTS does nothing to a table that is already there,
+ * so a database made by an earlier version keeps its old shape and the first
+ * query naming a new column fails. Adding them here means upgrading does not
+ * cost anybody the projects they had.
+ *
+ * Deliberately only additive. Anything that needed a column removed, a type
+ * changed or data moved would want a real migration with a version number
+ * against it, and inventing half of one here would be worse than not having
+ * it: this handles exactly the case it claims to.
+ */
+const ADDED = [
+  ['projects', 'status', "TEXT NOT NULL DEFAULT 'planning'"],
+  ['projects', 'status_set_by', "TEXT NOT NULL DEFAULT 'aria'"],
+  ['projects', 'task', 'TEXT'],
+  ['projects', 'open_path', 'TEXT'],
+  ['projects', 'origin', 'TEXT'],
+  ['projects', 'origin_ref', 'TEXT'],
+  ['projects', 'origin_label', 'TEXT'],
+  ['project_events', 'work', 'TEXT']
+];
+
+for (const [table, column, type] of ADDED) {
+  const has = db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === column);
+  // A CHECK constraint cannot be added this way, so the columns arrive
+  // without one. The values still only ever come from the lists in
+  // projects.js, which is where every write is validated anyway.
+  if (!has) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+}
 
 /** ISO timestamp, used for every created_at / updated_at in the app. */
 function now() {

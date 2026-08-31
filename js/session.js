@@ -284,11 +284,38 @@ window.Aria = (function () {
     return 'evening';
   }
 
+  /* ------------------------------------------------------------------ *
+   * Home's "where you left off"
+   *
+   * More than one part of the app can fill it — a path underway, a project
+   * being built — and each is loaded by its own file, at its own moment.
+   * Neither can decide on its own whether the empty note should show,
+   * because neither knows what the other found.
+   *
+   * So each says what it has, and the note is decided here, once. Without
+   * this the two race: whichever answered last wins, and the empty note
+   * sits under a card telling somebody there is nothing in progress.
+   * ------------------------------------------------------------------ */
+
+  var homeSources = {};
+
+  function homeOffers(key, has) {
+    homeSources[key] = Boolean(has);
+
+    var empty = document.querySelector('[data-home-resume-empty]');
+    if (!empty) return;
+
+    empty.hidden = Object.keys(homeSources).some(function (name) {
+      return homeSources[name];
+    });
+  }
+
   return {
     api: api,
     receive: receive,
     stream: stream,
     homeFor: homeFor,
+    homeOffers: homeOffers,
     signOut: signOut,
     watchSession: watchSession,
     when: when,

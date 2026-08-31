@@ -306,3 +306,29 @@
 @media (max-width: 64rem) {
   .chat__list { max-height: 14rem; }
 }
+
+/* --------------------------------------------------------------------------
+   "Want me to turn this into a project?"
+
+   Attached to the one reply where somebody said they wanted to build
+   something. Not a banner and not a modal: scrolling past it is a perfectly
+   good way to decline, and it does not ask again.
+   -------------------------------------------------------------------------- */
+
+.build-offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+  margin-top: var(--s-4);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--line-soft);
+}
+
+.build-offer__line {
+  flex: 1 1 12rem;
+  min-width: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--ink-muted);
+}

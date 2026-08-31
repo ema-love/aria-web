@@ -34,6 +34,29 @@
   var proposalBox = root.querySelector('[data-build-proposal]');
   var noteLine = root.querySelector('[data-build-note]');
 
+  /**
+   * Where a project is up to, in words somebody would use about their own.
+   *
+   * The server has the same six and refuses anything else; this list is what
+   * they are called on screen. Nothing here is a gate — a project moves
+   * between them freely, and back.
+   */
+  var STATUSES = [
+    { id: 'planning',  label: 'Planning' },
+    { id: 'building',  label: 'Building' },
+    { id: 'debugging', label: 'Debugging' },
+    { id: 'polishing', label: 'Polishing' },
+    { id: 'complete',  label: 'Complete' },
+    { id: 'paused',    label: 'Paused' }
+  ];
+
+  function statusLabel(id) {
+    for (var i = 0; i < STATUSES.length; i++) {
+      if (STATUSES[i].id === id) return STATUSES[i].label;
+    }
+    return 'Planning';
+  }
+
   var MODES = [
     {
       id: 'teach',
@@ -68,7 +91,24 @@
     sending: false,
     touched: {},
     console: [],
-    errors: 0
+    errors: 0,
+    // What Aria holds about the open project, and what has happened to it.
+    memory: [],
+    activity: [],
+    cameFrom: null,
+    // What she noticed after each of her turns, kept against the turn it
+    // followed. It is not stored with the event on the server — the facts
+    // and the history are the real record, and this is only the line that
+    // says she wrote them down — so it belongs here, keyed by event id, and
+    // it has to survive a re-render.
+    noted: {},
+    // Which of the three side panels is showing. The build conversation is
+    // the one that matters, so it is what a project opens on.
+    aside: 'build',
+    // Where a not-yet-created project came from, when Build was arrived at
+    // from a topic, a field or a conversation. Composed by the server; the
+    // browser only ever holds the reference back to it.
+    seed: null
   };
 
   function el(tag, className, text) {
@@ -102,7 +142,12 @@
 
   function projectCard(project, onOpen) {
     var card = button('path-card', null);
-    card.appendChild(el('span', 'path-card__kind', project.kind === 'web' ? 'Web project' : 'Notes'));
+
+    var top = el('span', 'path-card__top');
+    top.appendChild(el('span', 'path-card__kind', project.kind === 'web' ? 'Web project' : 'Notes'));
+    top.appendChild(el('span', 'status status--' + project.status, statusLabel(project.status)));
+    card.appendChild(top);
+
     card.appendChild(el('span', 'path-card__name', project.name));
 
     if (project.goal) card.appendChild(el('span', 'path-card__tagline', project.goal));
@@ -220,11 +265,14 @@
           goal: plan.goal,
           kind: 'web',
           mode: 'with',
-          plan: plan
+          plan: plan,
+          from: state.seed ? state.seed.from : undefined,
+          ref: state.seed ? state.seed.ref : undefined
         })
         .then(function (data) {
           proposalBox.textContent = '';
           if (wantInput) wantInput.value = '';
+          state.seed = null;
           go('#/build/' + data.project.id);
         })
         .catch(function (error) {
@@ -448,6 +496,53 @@
    * The workspace
    * ================================================================== */
 
+  /**
+   * The status, and changing it.
+   *
+   * A menu rather than a set of buttons, because six of anything in a narrow
+   * rail is a wall. Aria proposes one from what actually happened; choosing
+   * one here says it is theirs, and she stops proposing after that — being
+   * told a project is paused and having it announce itself as building again
+   * is software not listening.
+   */
+  function statusControl() {
+    var row = el('div', 'rail-status');
+
+    // One control, not a badge beside a menu that says the same word. It
+    // wears the status colour itself, so the rail reads the same way the
+    // cards do while still being the thing you change it with.
+    var picker = el('select', 'rail-status__pick status status--' + state.project.status);
+    picker.setAttribute('aria-label', 'Where this project is up to');
+
+    STATUSES.forEach(function (status) {
+      var option = el('option', null, status.label);
+      option.value = status.id;
+      if (status.id === state.project.status) option.selected = true;
+      picker.appendChild(option);
+    });
+
+    picker.addEventListener('change', function () {
+      var wanted = picker.value;
+      picker.disabled = true;
+
+      api
+        .patch('/api/projects/' + state.project.id, { status: wanted })
+        .then(function (data) {
+          state.project = data.project;
+          state.activity = data.activity || state.activity;
+          renderSpace();
+        })
+        .catch(function (error) {
+          picker.disabled = false;
+          picker.value = state.project.status;
+          if (error.status !== 401) say(row, error.message);
+        });
+    });
+
+    row.appendChild(picker);
+    return row;
+  }
+
   function fileRail() {
     var panel = el('aside', 'space__panel');
 
@@ -460,6 +555,20 @@
 
     head.appendChild(el('p', 'rail-project__name', state.project.name));
     if (state.project.goal) head.appendChild(el('p', 'rail-project__goal', state.project.goal));
+
+    head.appendChild(statusControl());
+
+    // Her record of what was being done. The one line that answers "what was
+    // I in the middle of?" three weeks later.
+    if (state.project.task) {
+      var task = el('p', 'rail-project__task');
+      task.appendChild(el('span', 'rail-project__task-label', 'Last on: '));
+      task.appendChild(el('span', null, state.project.task));
+      head.appendChild(task);
+    }
+
+    if (state.cameFrom) head.appendChild(el('p', 'rail-project__origin', state.cameFrom));
+
     panel.appendChild(head);
 
     var bar = el('div', 'space__head');
@@ -935,17 +1044,169 @@
       if (work.steps && work.steps.length) body.appendChild(stepList(work.steps));
       body.appendChild(markdown.render(event.content));
       if (work.changed && work.changed.length) body.appendChild(changedRow(work.changed));
+
+      var noted = state.noted[event.id];
+      if (noted) body.appendChild(notedLine(noted));
     }
 
     article.appendChild(body);
     return article;
   }
 
+  /* ---- What she knows about this project ------------------------------- */
+
+  var FACT_LABEL = {
+    architecture: 'Structure',
+    stack: 'Built from',
+    storage: 'Data',
+    decision: 'Decided',
+    convention: 'Convention',
+    constraint: 'Constraint',
+    bug: 'Known fault',
+    next: 'Next'
+  };
+
+  /**
+   * The project's own memory, shown plainly.
+   *
+   * This is a different thing from what Aria remembers about the person, and
+   * it is kept in a different place for the same reason it is shown in a
+   * different place: it belongs to this project. Anything she has wrong can
+   * be removed here, which matters more than it looks — a wrong fact about a
+   * project is worse than a missing one, because the next thing she builds
+   * sits on top of it.
+   */
+  function knowsBody() {
+    var body = el('div', 'space__body');
+
+    if (!state.memory.length) {
+      body.appendChild(
+        el(
+          'p',
+          'build-note',
+          'Nothing yet. As you work on this together she picks up the things that ' +
+            'stay true about it — where the data lives, what was decided, what is ' +
+            'still broken — so they do not have to be explained twice.'
+        )
+      );
+      return body;
+    }
+
+    var list = el('div', 'knows');
+
+    state.memory.forEach(function (fact) {
+      var row = el('div', 'knows__row');
+
+      var head = el('div', 'knows__head');
+      head.appendChild(el('span', 'knows__label', FACT_LABEL[fact.fact_type] || 'Noted'));
+
+      // A guess is never shown as a fact.
+      if (fact.confidence === 'low') {
+        head.appendChild(el('span', 'knows__hedge', 'not certain'));
+      }
+
+      var drop = button('knows__forget', 'Forget');
+      drop.setAttribute('aria-label', 'Forget: ' + fact.content);
+      drop.addEventListener('click', function () {
+        drop.disabled = true;
+        api
+          .del('/api/projects/' + state.project.id + '/memory/' + fact.id)
+          .then(function (data) {
+            state.memory = data.memory;
+            renderSpace();
+          })
+          .catch(function (error) {
+            drop.disabled = false;
+            if (error.status !== 401) say(row, error.message);
+          });
+      });
+      head.appendChild(drop);
+
+      row.appendChild(head);
+      row.appendChild(el('p', 'knows__content', fact.content));
+      list.appendChild(row);
+    });
+
+    body.appendChild(list);
+    return body;
+  }
+
+  /* ---- What has happened to it ----------------------------------------- */
+
+  var ACTIVITY_MARK = {
+    started: '●',
+    'file-added': '+',
+    'file-removed': '−',
+    feature: '✓',
+    fix: '✓',
+    architecture: '◆',
+    status: '→',
+    renamed: '✎'
+  };
+
+  /**
+   * The project's history.
+   *
+   * Deliberately short. It holds the handful of moments somebody would
+   * actually recount — it started, a file appeared, a feature landed, a bug
+   * went — and not every turn of the conversation, which is in the Build tab
+   * where it belongs. A history that records everything is the conversation
+   * again with worse formatting.
+   */
+  function historyBody() {
+    var body = el('div', 'space__body');
+
+    if (!state.activity.length) {
+      body.appendChild(el('p', 'build-note', 'Nothing has happened to it yet.'));
+      return body;
+    }
+
+    var list = el('ol', 'history');
+
+    state.activity.forEach(function (item) {
+      var row = el('li', 'history__row history__row--' + item.kind);
+      row.appendChild(el('span', 'history__mark', ACTIVITY_MARK[item.kind] || '·'));
+
+      var text = el('div', 'history__body');
+      text.appendChild(el('p', 'history__what', item.summary));
+      text.appendChild(el('p', 'history__when', window.Aria.when(item.created_at)));
+      row.appendChild(text);
+
+      list.appendChild(row);
+    });
+
+    body.appendChild(list);
+    return body;
+  }
+
   function ariaPanel() {
     var panel = el('aside', 'space__panel');
 
     var head = el('div', 'space__head');
-    head.appendChild(el('p', 'space__title', 'Aria'));
+
+    var asides = el('div', 'tabs');
+    [
+      { id: 'build', label: 'Aria' },
+      { id: 'knows', label: 'Knows' },
+      { id: 'history', label: 'History' }
+    ].forEach(function (tab) {
+      var node = button('tab', tab.label);
+      node.setAttribute('aria-selected', String(state.aside === tab.id));
+      node.addEventListener('click', function () {
+        if (state.aside === tab.id) return;
+        state.aside = tab.id;
+        renderSpace();
+      });
+      asides.appendChild(node);
+    });
+
+    head.appendChild(asides);
+
+    if (state.aside !== 'build') {
+      panel.appendChild(head);
+      panel.appendChild(state.aside === 'knows' ? knowsBody() : historyBody());
+      return panel;
+    }
 
     if (state.undoable) {
       var undo = button('btn btn--ghost btn--sm', 'Undo her last changes');
@@ -1119,6 +1380,28 @@
               });
             }
 
+            // Her reply is already on the screen. This is what she made of
+            // her own turn afterwards — what is now true about the project,
+            // where it is up to, and anything worth recounting later.
+            if (name === 'noted') {
+              state.project = payload.project;
+              state.memory = payload.memory || state.memory;
+              state.activity = payload.activity || state.activity;
+
+              // Kept against the turn it followed rather than appended to the
+              // bubble: `done` has already queued a re-render, and anything
+              // put straight into the DOM here would be attached to a node
+              // that is about to be thrown away.
+              var last = state.events[state.events.length - 1];
+              if (last && (payload.learned || payload.moment)) {
+                state.noted[last.id] = { learned: payload.learned, moment: payload.moment };
+              }
+
+              renderSpace();
+              var noted = space.querySelector('[data-build-log]');
+              if (noted) noted.scrollIntoView({ block: 'end' });
+            }
+
             if (name === 'error') {
               hers.remove();
               mine.remove();
@@ -1137,6 +1420,30 @@
         state.sending = false;
         Array.prototype.forEach.call(controls, function (node) { node.disabled = !state.ready; });
       });
+  }
+
+  /**
+   * What she made of her own turn.
+   *
+   * Said out loud rather than by silently rearranging a panel somebody may
+   * not be looking at, and only when something actually changed — a turn
+   * that taught her nothing says nothing.
+   */
+  function notedLine(noted) {
+    var parts = [];
+
+    if (noted.learned) {
+      parts.push(
+        noted.learned === 1
+          ? 'Noted one thing about the project.'
+          : 'Noted ' + noted.learned + ' things about the project.'
+      );
+    }
+    if (noted.moment) parts.push(noted.moment.summary);
+
+    var line = el('p', 'build-noted', parts.join(' '));
+    line.appendChild(el('span', 'build-noted__where', ' — see Knows'));
+    return line;
   }
 
   function changedRow(changed) {
@@ -1183,6 +1490,11 @@
       state.tab = 'editor';
       renderSpace();
       if (editorArea) editorArea.focus();
+
+      // So that reopening the project reopens the file. Deliberately not
+      // awaited and deliberately silent: it is a convenience, and a failed
+      // one should never interrupt somebody who is already typing.
+      api.put('/api/projects/' + state.project.id + '/open', { path: path }).catch(function () {});
     });
   }
 
@@ -1217,9 +1529,19 @@
         state.events = data.events;
         state.limits = data.limits;
         state.undoable = data.undoable;
+        state.memory = data.memory || [];
+        state.activity = data.activity || [];
+        state.cameFrom = data.came_from || null;
         state.touched = {};
         state.tab = 'editor';
-        state.open = null;
+        state.aside = 'build';
+        // Back to the file they were last in. Coming back to a project and
+        // being handed a file list is coming back to a directory.
+        state.open =
+          data.project.open_path &&
+          (data.files || []).some(function (file) { return file.path === data.project.open_path; })
+            ? data.project.open_path
+            : null;
         state.console = [];
         state.errors = 0;
 
@@ -1249,6 +1571,66 @@
   var projectsEmpty = document.querySelector('[data-projects-empty]');
   var projectsLoading = document.querySelector('[data-projects-loading]');
 
+  /**
+   * One project, in full.
+   *
+   * Everything on this card is something that exists: a status somebody or
+   * Aria set, a task she recorded, a line of history that happened, a file
+   * count. There is no progress bar, because there is no number that could
+   * honestly go in one — a project is not a percentage — and no assignee,
+   * priority or due date, because this is somebody's own workshop and not a
+   * ticketing system.
+   */
+  function fullCard(project) {
+    var card = button('project-card', null);
+
+    var top = el('div', 'project-card__top');
+    top.appendChild(el('span', 'status status--' + project.status, statusLabel(project.status)));
+    top.appendChild(
+      el(
+        'span',
+        'project-card__edited',
+        'Edited ' + window.Aria.when(project.updated_at)
+      )
+    );
+    card.appendChild(top);
+
+    card.appendChild(el('p', 'project-card__name', project.name));
+    if (project.goal) card.appendChild(el('p', 'project-card__goal', project.goal));
+
+    // What they were in the middle of. The line that makes coming back
+    // possible rather than a re-read of the whole thing.
+    if (project.task) {
+      var task = el('p', 'project-card__task');
+      task.appendChild(el('span', 'project-card__task-label', 'Last time: '));
+      task.appendChild(el('span', null, project.task));
+      card.appendChild(task);
+    }
+
+    var foot = el('div', 'project-card__foot');
+
+    if (project.stack) foot.appendChild(el('span', 'project-card__stack', project.stack));
+
+    foot.appendChild(
+      el(
+        'span',
+        'project-card__files',
+        project.file_count === 1 ? '1 file' : project.file_count + ' files'
+      )
+    );
+
+    card.appendChild(foot);
+
+    if (project.latest) {
+      card.appendChild(
+        el('p', 'project-card__latest', project.latest.summary + ' · ' + window.Aria.when(project.latest.at))
+      );
+    }
+
+    card.addEventListener('click', function () { go('#/build/' + project.id); });
+    return card;
+  }
+
   function renderProjectsPage() {
     if (!projectsBox) return;
 
@@ -1258,10 +1640,109 @@
     projectsEmpty.hidden = state.projects.length > 0;
 
     state.projects.forEach(function (project) {
-      projectsBox.appendChild(
-        projectCard(project, function () { go('#/build/' + project.id); })
-      );
+      projectsBox.appendChild(fullCard(project));
     });
+  }
+
+  /* ================================================================== *
+   * Arriving from somewhere else
+   *
+   * A topic, a field or a conversation can send somebody here having already
+   * decided to build something. What they get is the box filled in and a plan
+   * already being drafted — not a project. Nothing has been created and
+   * nothing is written until they read the plan and say yes.
+   *
+   * The sentence in the box is written by the server from the thing they were
+   * actually looking at. This only ever carries the reference.
+   * ================================================================== */
+
+  function startFrom(from, ref) {
+    stopProject();
+    state.project = null;
+    state.seed = null;
+    showLibrary();
+
+    loadLibrary();
+
+    api
+      .get('/api/projects/seed?from=' + encodeURIComponent(from) + '&ref=' + encodeURIComponent(ref))
+      .then(function (data) {
+        // The topic was renamed, the conversation deleted, the field retired.
+        // Build opens the way it always does and nobody is told off.
+        if (!data.seed) return;
+
+        state.seed = { from: data.seed.from, ref: data.seed.ref };
+
+        if (wantInput) {
+          wantInput.value = data.seed.want;
+          wantInput.focus();
+          wantInput.setSelectionRange(wantInput.value.length, wantInput.value.length);
+        }
+
+        draftPlan();
+      })
+      .catch(function () {
+        // Same as above: an idea that did not survive the trip is not an
+        // error worth a message on an otherwise working page.
+      });
+  }
+
+  /* ================================================================== *
+   * Carrying on with something
+   *
+   * Home's other half. Not a duplicate of the Projects page — one project,
+   * the one they would most likely open, with the line saying what they were
+   * in the middle of. A project marked complete or paused is not offered:
+   * suggesting somebody resume something they have just declared finished is
+   * the software insisting it knows better.
+   * ================================================================== */
+
+  var buildingSlot = document.querySelector('[data-home-building]');
+
+  function buildingCard(resume) {
+    var card = el('aside', 'resume resume--build');
+
+    var body = el('div', 'resume__body');
+
+    var where = el('p', 'resume__where');
+    where.appendChild(el('span', null, resume.project.name));
+    where.appendChild(
+      el('span', 'status status--' + resume.project.status, statusLabel(resume.project.status))
+    );
+    body.appendChild(where);
+
+    body.appendChild(el('p', 'resume__line', resume.line));
+    card.appendChild(body);
+
+    var actions = el('div', 'resume__actions');
+
+    var carryOn = button('btn btn--primary', 'Continue building');
+    carryOn.addEventListener('click', function () { go('#/build/' + resume.project.id); });
+    actions.appendChild(carryOn);
+
+    var all = button('btn btn--secondary', 'All projects');
+    all.addEventListener('click', function () { go('#/projects'); });
+    actions.appendChild(all);
+
+    card.appendChild(actions);
+    return card;
+  }
+
+  function loadBuilding() {
+    if (!buildingSlot) return;
+
+    api
+      .get('/api/projects/resume')
+      .then(function (data) {
+        buildingSlot.textContent = '';
+        if (data.resume) buildingSlot.appendChild(buildingCard(data.resume));
+        window.Aria.homeOffers('build', Boolean(data.resume));
+      })
+      .catch(function () {
+        // Home is perfectly usable without it, and a failed extra is not
+        // worth an error message on somebody's greeting.
+        window.Aria.homeOffers('build', false);
+      });
   }
 
   /* ================================================================== *
@@ -1270,6 +1751,12 @@
 
   function route() {
     var parts = window.location.hash.replace(/^#\/?/, '').split('/');
+
+    // Coming back to Home: what it offers may have moved on since it loaded.
+    if (parts[0] === '' || parts[0] === 'home') {
+      loadBuilding();
+      return;
+    }
 
     if (parts[0] === 'projects') {
       api
@@ -1286,6 +1773,13 @@
 
     if (parts[0] !== 'build') return;
 
+    // #/build/start/learn/how-the-web-works/client-and-server — the reference
+    // keeps its own slashes, so it is everything after the source.
+    if (parts[1] === 'start' && parts[2]) {
+      startFrom(parts[2], parts.slice(3).join('/'));
+      return;
+    }
+
     if (parts[1]) loadProject(parts[1]);
     else {
       stopProject();
@@ -1296,4 +1790,5 @@
 
   window.addEventListener('hashchange', route);
   route();
+  loadBuilding();
 })();

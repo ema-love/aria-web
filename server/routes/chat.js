@@ -19,6 +19,7 @@ const users = require('../users');
 const memory = require('../memory');
 const aria = require('../ai/aria');
 const extract = require('../ai/extract');
+const seeds = require('../seeds');
 const { requireAuth } = require('../middleware/requireAuth');
 
 const router = express.Router();
@@ -173,7 +174,15 @@ router.post('/conversations/:id/messages', requireAuth, async (req, res) => {
     }
 
     const saved = conversations.addMessage(conversation.id, 'assistant', answer);
-    send('done', { message: saved });
+
+    send('done', {
+      message: saved,
+      // Somebody said they wanted to build something. Chat offers to make it
+      // a project rather than leaving them to find Build and retype the idea.
+      // It is an offer attached to one reply, not a state anything enters:
+      // ignoring it costs nothing and it does not come back.
+      build: seeds.wantsToBuild(content) ? { from: 'chat', ref: String(conversation.id) } : null
+    });
 
     // Noticing happens after the answer has gone, so it is never the reason
     // anybody waited, and a failure to notice never costs a reply.
