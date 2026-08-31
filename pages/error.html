@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Marks the document as scripted before first paint, so the stylesheet
+       knows whether to hide things JavaScript will reveal. Without this the
+       pages fall back to showing everything, which is the safe direction. -->
+  <script>document.documentElement.classList.add('js');</script>
+  <title>Something broke — Aria</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#F1EDE3">
+  <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
+
+  <link rel="preload" href="../assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../css/fonts.css">
+
+  <link rel="stylesheet" href="../css/reset.css">
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header site-header--minimal">
+    <div class="site-header__inner">
+      <a class="wordmark" href="../index.html" aria-label="Aria — home">
+        <span class="aria-mark" aria-hidden="true"></span>
+        aria
+      </a>
+      <a class="site-header__back" href="../index.html">Back home</a>
+    </div>
+  </header>
+
+  <main class="page-message" id="main">
+    <div class="container page-message__inner">
+      <p class="eyebrow">Our fault</p>
+      <h1 class="display page-message__title">Something went wrong on our side.</h1>
+      <p class="lead page-message__lead">That one isn&rsquo;t you. Try again in a moment &mdash; and if it keeps happening, it is worth telling someone.</p>
+      <div class="page-message__actions">
+        <a class="btn btn--primary" href="../index.html">Back to the start</a>
+        <a class="btn btn--secondary" href="../index.html">Try again</a>
+      </div>
+      <div class="signal signal--auth" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </div>
+    </div>
+  </main>
+
+  <script src="../js/site.js"></script>
+</body>
+</html>

@@ -400,13 +400,6 @@ html:not(.js) #view-home { display: block; }
   overflow: hidden;
 }
 
-.chat__canvas {
-  flex: 1;
-  display: grid;
-  place-items: center;
-  padding: clamp(2rem, 1rem + 3vw, 3.5rem);
-}
-
 .chat__composer {
   display: flex;
   align-items: flex-end;
@@ -520,4 +513,302 @@ html:not(.js) #view-home { display: block; }
   .topbar__toggle { display: inline-flex; }
 
   .settings-group { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* --------------------------------------------------------------------------
+   Account, now that there is one
+   -------------------------------------------------------------------------- */
+
+.rail__account-text {
+  min-width: 0;
+}
+
+.rail__account-name,
+.rail__account-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rail__signout {
+  display: block;
+  width: 100%;
+  margin-top: 0.15rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: var(--r-sm);
+  text-align: left;
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--ink-muted);
+  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+
+.rail__signout:hover {
+  background: rgba(22, 22, 19, 0.055);
+  color: var(--ink);
+}
+
+/* --------------------------------------------------------------------------
+   What Aria knows — the profile, read back plainly
+   -------------------------------------------------------------------------- */
+
+.profile-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+  margin-bottom: var(--s-12);
+  padding: var(--s-6);
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-xl);
+}
+
+.profile-card__facts {
+  display: grid;
+  grid-template-columns: minmax(0, 10rem) minmax(0, 1fr);
+  gap: 0.85rem var(--s-5);
+  margin: 0;
+}
+
+.profile-card__facts dt {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.profile-card__facts dd {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.profile-card__facts dd.is-empty { color: var(--ink-faint); }
+
+.profile-card__edit {
+  align-self: flex-start;
+  font-size: var(--fs-xs);
+}
+
+@media (max-width: 40rem) {
+  .profile-card__facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem;
+  }
+
+  .profile-card__facts dd { margin-bottom: 0.75rem; }
+}
+
+/* --------------------------------------------------------------------------
+   Settings form
+   -------------------------------------------------------------------------- */
+
+.settings-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+  max-width: 26rem;
+}
+
+.field__note {
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+.settings-actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  margin-top: var(--s-8);
+  padding-block: var(--s-4);
+  /* Solid rather than a fade: the form is long, and a half-legible row of
+     options showing through the save bar reads as a rendering fault. */
+  background: var(--cream);
+  border-top: 1px solid var(--line-soft);
+}
+
+.settings-actions__status {
+  font-size: var(--fs-xs);
+  color: var(--ink-muted);
+  opacity: 0;
+  transition: opacity var(--t-base) var(--ease);
+}
+
+.settings-actions__status.is-visible { opacity: 1; }
+
+/* --------------------------------------------------------------------------
+   Memory
+
+   Everything Aria holds, in her own words, with how she came by each. Nothing
+   summarised away: this is the page where a person decides what she gets to
+   keep, and that needs the actual sentences.
+   -------------------------------------------------------------------------- */
+
+.memory {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+.memory__loading {
+  font-size: var(--fs-xs);
+  color: var(--ink-faint);
+}
+
+.memory__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.memory__item {
+  padding: 0.85rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-md);
+  transition: border-color var(--t-fast) var(--ease);
+}
+
+.memory__item:hover { border-color: var(--line); }
+
+.memory__item-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.4rem;
+}
+
+.memory__type {
+  font-size: var(--fs-eyebrow);
+  font-weight: 700;
+  letter-spacing: var(--ls-eyebrow);
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+/* How sure she is, in words rather than a percentage — and coloured, so a
+   guess never looks like a fact at a glance. */
+.memory__confidence {
+  padding: 0.1rem 0.45rem;
+  border-radius: var(--r-pill);
+  font-size: 0.6875rem;
+  font-weight: 500;
+}
+
+.memory__confidence--high   { background: rgba(184, 231, 209, 0.55); color: #24503d; }
+.memory__confidence--medium { background: rgba(22, 22, 19, 0.06);    color: var(--ink-muted); }
+.memory__confidence--low    { background: rgba(245, 100, 79, 0.13);  color: #8a3121; }
+
+.memory__content {
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.memory__actions {
+  display: flex;
+  gap: 0.9rem;
+  margin-top: 0.55rem;
+}
+
+.memory__action {
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--ink-muted);
+  transition: color var(--t-fast) var(--ease);
+}
+
+.memory__action:hover { color: var(--ink); text-decoration: underline; }
+.memory__action--forget:hover { color: var(--coral-deep); }
+.memory__action[disabled] { opacity: 0.5; cursor: not-allowed; }
+
+.memory__edit {
+  width: 100%;
+  height: auto;
+  margin-top: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.memory__edit-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.memory__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+  flex-wrap: wrap;
+}
+
+.memory__count {
+  font-size: var(--fs-xs);
+  color: var(--ink-muted);
+}
+
+.memory__confirm {
+  padding: 1rem;
+  background: rgba(245, 100, 79, 0.07);
+  border: 1px solid rgba(245, 100, 79, 0.28);
+  border-radius: var(--r-md);
+}
+
+.memory__confirm-text {
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.memory__confirm-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+/* --------------------------------------------------------------------------
+   One thing carried over
+
+   Aria's note, shown as a note. Memory is written about the person, so it
+   belongs in a frame that makes the third person read correctly rather than
+   spliced into a sentence addressed to them.
+   -------------------------------------------------------------------------- */
+
+.memory-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  margin-top: var(--s-6);
+  padding: 0.85rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-left: 3px solid var(--lime-deep);
+  border-radius: var(--r-xs) var(--r-md) var(--r-md) var(--r-xs);
+  max-width: 44rem;
+}
+
+.memory-note__mark { margin-top: 0.3rem; }
+
+.memory-note__label {
+  display: block;
+  font-size: var(--fs-eyebrow);
+  font-weight: 700;
+  letter-spacing: var(--ls-eyebrow);
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.memory-note__text {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--ink);
 }

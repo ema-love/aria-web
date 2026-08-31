@@ -1,0 +1,334 @@
+/* ==========================================================================
+   Aria — the conversation
+   The thread, the messages and the composer. The surrounding layout (rail,
+   thread frame) lives in app.css; this is what happens inside it.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Conversation list
+   -------------------------------------------------------------------------- */
+
+.chat__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  overflow-y: auto;
+  max-height: 26rem;
+  margin-inline: -0.35rem;
+}
+
+.chat__item {
+  display: block;
+  width: 100%;
+  padding: 0.5rem 0.55rem;
+  border-radius: var(--r-sm);
+  text-align: left;
+  color: var(--ink-soft);
+  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+
+.chat__item:hover {
+  background: rgba(22, 22, 19, 0.055);
+  color: var(--ink);
+}
+
+.chat__item[aria-current="true"] {
+  background: var(--ink);
+  color: var(--ink-invert);
+}
+
+.chat__item-title {
+  display: block;
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat__item-when {
+  display: block;
+  margin-top: 0.1rem;
+  font-size: 0.6875rem;
+  color: var(--ink-faint);
+}
+
+.chat__item[aria-current="true"] .chat__item-when {
+  color: rgba(241, 237, 227, 0.55);
+}
+
+/* --------------------------------------------------------------------------
+   The thread
+   -------------------------------------------------------------------------- */
+
+.thread {
+  flex: 1;
+  overflow-y: auto;
+  padding: clamp(1.25rem, 0.75rem + 1.5vw, 2rem);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-6);
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thread { scroll-behavior: auto; }
+}
+
+.msg {
+  display: flex;
+  gap: 0.75rem;
+  max-width: 46rem;
+  animation: msg-in var(--t-base) var(--ease-out) both;
+}
+
+@keyframes msg-in {
+  from { opacity: 0; transform: translateY(0.4rem); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* What the person said: a bubble, set apart on the right. */
+.msg--user {
+  align-self: flex-end;
+  justify-content: flex-end;
+}
+
+.msg--user .msg__body {
+  padding: 0.75rem 1rem;
+  background: var(--cream-deep);
+  border-radius: var(--r-lg) var(--r-lg) var(--r-xs) var(--r-lg);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* What Aria said: no bubble. Her answers run long and carry code, and a
+   speech bubble around an explanation makes it harder to read, not friendlier.
+   Full width up to the measure, so a code block is not squeezed into whatever
+   the prose above it happened to need. */
+.msg--aria {
+  align-self: flex-start;
+  width: 100%;
+}
+
+.msg__mark {
+  margin-top: 0.3rem;
+}
+
+.msg__body {
+  min-width: 0;
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+  color: var(--ink-soft);
+}
+
+/* --------------------------------------------------------------------------
+   Aria's prose
+   -------------------------------------------------------------------------- */
+
+.msg__body > * + * { margin-top: 0.85rem; }
+
+.msg__body h3,
+.msg__body h4 {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  color: var(--ink);
+}
+
+.msg__body strong { font-weight: 650; color: var(--ink); }
+
+.msg__body ul,
+.msg__body ol {
+  padding-left: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.msg__body li { padding-left: 0.15rem; }
+.msg__body li::marker { color: var(--ink-faint); }
+
+.msg__body code {
+  padding: 0.12em 0.35em;
+  background: rgba(22, 22, 19, 0.06);
+  border-radius: var(--r-xs);
+  font-family: var(--font-code);
+  font-size: 0.9em;
+  color: var(--ink);
+}
+
+.msg__body pre {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  background: var(--ink);
+  border-radius: var(--r-md);
+  overflow-x: auto;
+}
+
+.msg__body pre code {
+  padding: 0;
+  background: none;
+  color: var(--ink-invert);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+}
+
+/* --------------------------------------------------------------------------
+   Aria thinking
+   -------------------------------------------------------------------------- */
+
+.msg--thinking .msg__body {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 1.7rem;
+  color: var(--ink-faint);
+  font-size: var(--fs-xs);
+}
+
+/* The caret that follows her words while they arrive. */
+.msg__cursor {
+  display: inline-block;
+  width: 0.45rem;
+  height: 0.95em;
+  margin-left: 0.1rem;
+  vertical-align: text-bottom;
+  border-radius: 1px;
+  background: var(--lime-deep);
+  animation: caret 1.05s steps(2, start) infinite;
+}
+
+@keyframes caret {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0; }
+}
+
+/* --------------------------------------------------------------------------
+   Opening a conversation
+   -------------------------------------------------------------------------- */
+
+.opener {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-4);
+  max-width: 34rem;
+  text-align: center;
+  padding-block: var(--s-8);
+}
+
+.opener__title {
+  font-family: var(--font-display);
+  font-size: var(--fs-h3);
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  color: var(--ink);
+}
+
+.opener__body {
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+  color: var(--ink-muted);
+}
+
+.opener__starters {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  margin-top: var(--s-2);
+}
+
+.starter {
+  padding: 0.7rem 0.95rem;
+  background: var(--surface-raised);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-md);
+  text-align: left;
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+  color: var(--ink-soft);
+  transition: border-color var(--t-fast) var(--ease),
+              transform var(--t-fast) var(--ease);
+}
+
+.starter:hover {
+  border-color: rgba(22, 22, 19, 0.26);
+  transform: translateY(-1px);
+  color: var(--ink);
+}
+
+/* --------------------------------------------------------------------------
+   Failures, said in the thread where they happened
+   -------------------------------------------------------------------------- */
+
+.chat__error {
+  display: flex;
+  gap: 0.7rem;
+  align-self: flex-start;
+  max-width: 42rem;
+  padding: 0.85rem 1rem;
+  background: rgba(245, 100, 79, 0.08);
+  border: 1px solid rgba(245, 100, 79, 0.3);
+  border-radius: var(--r-md);
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.chat__error-mark {
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-top: 0.42rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--coral);
+}
+
+/* --------------------------------------------------------------------------
+   Composer
+   -------------------------------------------------------------------------- */
+
+.chat__composer-hint kbd {
+  padding: 0.1em 0.3em;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--surface);
+  font-family: inherit;
+  font-size: 0.9em;
+}
+
+@media (max-width: 64rem) {
+  .chat__list { max-height: 14rem; }
+}
+
+/* --------------------------------------------------------------------------
+   "Want me to turn this into a project?"
+
+   Attached to the one reply where somebody said they wanted to build
+   something. Not a banner and not a modal: scrolling past it is a perfectly
+   good way to decline, and it does not ask again.
+   -------------------------------------------------------------------------- */
+
+.build-offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+  margin-top: var(--s-4);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--line-soft);
+}
+
+.build-offer__line {
+  flex: 1 1 12rem;
+  min-width: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--ink-muted);
+}

@@ -52,7 +52,7 @@
 
         <!-- novalidate hands validation to us so the browser never
              interrupts with its own bubbles mid-typing. -->
-        <form class="auth__form" data-auth-form novalidate>
+        <form class="auth__form" data-auth-form="signin" novalidate>
           <div class="field" data-field>
             <label class="field__label" for="email">Email</label>
             <input class="field__input" id="email" name="email" type="email"
@@ -90,6 +90,7 @@
   </main>
 
   <script src="../js/site.js"></script>
+  <script src="../js/session.js"></script>
   <script src="../js/auth.js"></script>
 </body>
 </html>

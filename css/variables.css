@@ -42,6 +42,8 @@
                   "Helvetica Neue", Arial, sans-serif;
   --font-text:    "Inter", -apple-system, BlinkMacSystemFont,
                   "Helvetica Neue", Arial, sans-serif;
+  --font-code:    ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas,
+                  "Liberation Mono", monospace;
 
   --fs-hero:      clamp(2.25rem, 1.15rem + 3.45vw, 3.5rem);      /* 36 → 56 */
   --fs-display:   clamp(2rem, 1.1rem + 2.8vw, 3.375rem);         /* 32 → 54 */
@@ -63,7 +65,6 @@
   --ls-eyebrow:   0.14em;
 
   /* ---- Space --------------------------------------------------------- */
-  --s-1:  0.25rem;
   --s-2:  0.5rem;
   --s-3:  0.75rem;
   --s-4:  1rem;
@@ -72,7 +73,6 @@
   --s-8:  2rem;
   --s-10: 2.5rem;
   --s-12: 3rem;
-  --s-16: 4rem;
 
   --section-y:    clamp(4rem, 2rem + 6vw, 7.5rem);
   --gutter:       clamp(1.25rem, 0.2rem + 4.6vw, 4.625rem);

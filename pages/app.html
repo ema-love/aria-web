@@ -22,6 +22,11 @@
   <link rel="stylesheet" href="../css/components.css">
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="../css/app.css">
+  <link rel="stylesheet" href="../css/chat.css">
+  <link rel="stylesheet" href="../css/explore.css">
+  <link rel="stylesheet" href="../css/learn.css">
+  <link rel="stylesheet" href="../css/progress.css">
+  <link rel="stylesheet" href="../css/build.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -100,17 +105,14 @@
       </nav>
 
       <div class="rail__foot">
-        <!-- Nobody is signed in yet, and Aria says so rather than
-             inventing a person. -->
-        <a class="rail__account" href="signin.html">
-          <span class="rail__avatar" aria-hidden="true">
-            <span class="aria-mark aria-mark--sm"></span>
+        <div class="rail__account">
+          <span class="rail__avatar" aria-hidden="true" data-initials></span>
+          <span class="rail__account-text">
+            <span class="rail__account-name" data-account-name>&nbsp;</span>
+            <span class="rail__account-meta" data-account-email>&nbsp;</span>
           </span>
-          <span>
-            <span class="rail__account-name">Not signed in</span>
-            <span class="rail__account-meta">Sign in to keep your place</span>
-          </span>
-        </a>
+        </div>
+        <button class="rail__signout" type="button" data-signout>Sign out</button>
       </div>
     </aside>
 
@@ -142,16 +144,22 @@
         <section class="view" id="view-home" data-view="home" tabindex="-1">
           <div class="view__inner">
             <div class="greeting">
-              <h2 class="greeting__line" data-greeting>Hello.</h2>
-              <p class="greeting__aside">
-                You&rsquo;re at the beginning of this, which happens to be the least
-                crowded part of the map. Pick a direction, or let&rsquo;s talk until one
-                shows up.
-              </p>
+              <h2 class="greeting__line" data-greeting>&nbsp;</h2>
+              <p class="greeting__aside" data-greeting-aside>&nbsp;</p>
               <div class="greeting__actions">
                 <a class="btn btn--primary" href="#/chat">Start a conversation</a>
                 <a class="btn btn--secondary" href="#/explore">Look around first</a>
               </div>
+
+              <!-- One thing carried over from an earlier conversation, in
+                   Aria's own words. Settings holds the rest. -->
+              <aside class="memory-note" data-memory-note hidden>
+                <span class="aria-mark memory-note__mark" aria-hidden="true"></span>
+                <span class="memory-note__body">
+                  <span class="memory-note__label">Still with you from last time</span>
+                  <span class="memory-note__text" data-memory-note-text></span>
+                </span>
+              </aside>
             </div>
 
             <div class="pillars">
@@ -186,14 +194,27 @@
               </a>
             </div>
 
+            <p class="section-label">What Aria knows so far</p>
+            <div class="profile-card">
+              <dl class="profile-card__facts" data-profile-facts></dl>
+              <a class="link profile-card__edit" href="#/settings">Change any of this</a>
+            </div>
+
             <p class="section-label">Where you left off</p>
-            <div class="empty">
-              <p class="empty__title">Nothing in progress yet.</p>
-              <p class="empty__body">
-                Entirely expected on day one. Once you start exploring a field,
-                working through a topic or building something, this is where you
-                pick it back up.
-              </p>
+            <div data-home-resume>
+              <!-- Replaced by the real thing the moment there is one. Until
+                   then this is the honest version rather than a placeholder
+                   pretending to be a dashboard. -->
+              <div class="empty" data-home-resume-empty>
+                <p class="empty__title">Nothing in progress yet.</p>
+                <p class="empty__body">
+                  Entirely expected on day one. Once you start exploring a field,
+                  working through a topic or building something, this is where you
+                  pick it back up.
+                </p>
+              </div>
+              <div data-home-resume-card></div>
+              <div data-home-building></div>
             </div>
           </div>
         </section>
@@ -201,42 +222,36 @@
         <!-- ── Chat ───────────────────────────────────────────────────── -->
         <section class="view" id="view-chat" data-view="chat" tabindex="-1">
           <div class="view__inner view__inner--wide">
-            <div class="chat">
+            <div class="chat" data-chat>
 
               <div class="chat__rail">
                 <div class="chat__rail-head">
                   <p class="chat__rail-title">Conversations</p>
-                  <button class="btn btn--secondary btn--sm" type="button" disabled>New</button>
+                  <button class="btn btn--secondary btn--sm" type="button" data-new-chat>New</button>
                 </div>
-                <p class="chat__rail-empty">
+
+                <p class="chat__rail-empty" data-chat-empty>
                   Nothing here yet. Every conversation you have will keep itself in
                   this list.
                 </p>
+
+                <div class="chat__list" data-chat-list role="list"></div>
               </div>
 
               <div class="chat__thread">
-                <div class="chat__canvas">
-                  <div class="empty empty--centered empty--bare">
-                    <span class="aria-mark aria-mark--lg" data-state="thinking" aria-hidden="true"></span>
-                    <p class="empty__title">This is where you and Aria will talk.</p>
-                    <p class="empty__body">
-                      Her side of the conversation isn&rsquo;t switched on yet. Everything
-                      around it &mdash; the thread, the history, the composer &mdash;
-                      is built and waiting for her.
-                    </p>
-                  </div>
-                </div>
+                <div class="thread" data-thread role="log" aria-live="polite"
+                     aria-label="Conversation with Aria"></div>
 
-                <form class="chat__composer" data-inert-form>
+                <form class="chat__composer" data-composer>
                   <label class="visually-hidden" for="composer">Message Aria</label>
                   <textarea class="chat__input" id="composer" rows="1"
                             placeholder="Ask Aria anything about technology&hellip;"
                             data-autosize></textarea>
-                  <button class="btn btn--primary" type="submit" disabled>Send</button>
+                  <button class="btn btn--primary" type="submit" data-send>Send</button>
                 </form>
-                <p class="chat__composer-hint">
-                  Aria isn&rsquo;t answering yet. Anything you type here stays exactly
-                  where you put it.
+
+                <p class="chat__composer-hint" data-composer-hint>
+                  <kbd>Enter</kbd> to send, <kbd>Shift</kbd> + <kbd>Enter</kbd> for a new line.
                 </p>
               </div>
 
@@ -246,75 +261,192 @@
 
         <!-- ── Explore ────────────────────────────────────────────────── -->
         <section class="view" id="view-explore" data-view="explore" tabindex="-1">
-          <div class="view__inner">
-            <div class="view__head">
-              <p class="eyebrow">Explore</p>
-              <h2 class="view__title">The map of technology, without the sales pitch.</h2>
-              <p class="view__sub">
-                Fields, roles, tools and the honest version of what people in them
-                actually do all day.
-              </p>
+          <div class="view__inner view__inner--wide" data-explore>
+
+            <!-- The map. Hidden while a single field is open. -->
+            <div data-explore-map>
+              <div class="view__head">
+                <p class="eyebrow">Explore</p>
+                <h2 class="view__title">The map of technology, without the sales pitch.</h2>
+                <p class="view__sub">
+                  Thirty-four fields, what people in them actually do all day, and how
+                  they connect to each other.
+                </p>
+              </div>
+
+              <form class="explore__search" data-explore-search role="search">
+                <label class="visually-hidden" for="explore-q">Search the map</label>
+                <svg class="explore__search-icon" width="16" height="16" viewBox="0 0 16 16"
+                     fill="none" aria-hidden="true">
+                  <circle cx="7" cy="7" r="4.6" stroke="currentColor" stroke-width="1.4"/>
+                  <path d="m10.6 10.6 3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                </svg>
+                <input class="explore__search-input" id="explore-q" type="search"
+                       autocomplete="off" placeholder="A language, a tool, a job title, or a word&hellip;">
+                <button class="explore__search-clear" type="button" data-explore-clear hidden>
+                  <span class="visually-hidden">Clear the search</span>
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                    <path d="m3.5 3.5 7 7m0-7-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                  </svg>
+                </button>
+              </form>
+
+              <!-- Suggestions, each carrying the reason it is here. -->
+              <section class="explore__block" data-explore-suggestions hidden>
+                <p class="section-label">Worth a closer look</p>
+                <div class="suggestions" data-suggestion-list></div>
+              </section>
+
+              <section class="explore__block" data-explore-recent hidden>
+                <p class="section-label">Where you have been</p>
+                <div class="chip-row" data-recent-list></div>
+              </section>
+
+              <section class="explore__block" data-explore-saved hidden>
+                <p class="section-label">Saved</p>
+                <div class="saved-groups" data-saved-list></div>
+              </section>
+
+              <section class="explore__block">
+                <div class="explore__filters" data-explore-filters role="group"
+                     aria-label="Filter by area"></div>
+                <p class="explore__count" data-explore-count role="status" aria-live="polite"></p>
+                <div class="field-grid" data-field-grid></div>
+                <div class="empty" data-explore-none hidden>
+                  <p class="empty__title">Nothing matches that.</p>
+                  <p class="empty__body">
+                    Try a language, a tool, a job title, or the word for the thing you
+                    are curious about. The map is wide but it is not infinite.
+                  </p>
+                </div>
+              </section>
             </div>
 
-            <div class="empty">
-              <p class="empty__title">The map isn&rsquo;t drawn yet.</p>
-              <p class="empty__body">
-                When it is, you&rsquo;ll be able to wander through fields, see how they
-                connect, try a small taste of one, and mark the ones worth a second
-                look.
-              </p>
-            </div>
+            <!-- One field, in full. -->
+            <div data-field-detail hidden></div>
+
           </div>
         </section>
 
         <!-- ── Learn ──────────────────────────────────────────────────── -->
         <section class="view" id="view-learn" data-view="learn" tabindex="-1">
-          <div class="view__inner">
-            <div class="view__head">
-              <p class="eyebrow">Learn</p>
-              <h2 class="view__title">A path shaped around how you understand things.</h2>
-              <p class="view__sub">
-                Skills broken into steps you can finish, explained in whichever way
-                finally makes them click.
-              </p>
+          <div class="view__inner view__inner--wide" data-learn>
+
+            <!-- The library. Hidden while a path or a topic is open. -->
+            <div data-learn-library>
+              <div class="view__head">
+                <p class="eyebrow">Learn</p>
+                <h2 class="view__title">A path shaped around how you understand things.</h2>
+                <p class="view__sub">
+                  Skills broken into steps you can finish, explained in whichever way
+                  finally makes them click.
+                </p>
+              </div>
+
+              <section class="explore__block" data-learn-resume-block hidden>
+                <p class="section-label">Where you left off</p>
+                <div data-learn-resume></div>
+              </section>
+
+              <form class="explore__search" data-learn-search role="search">
+                <label class="visually-hidden" for="learn-q">Search the library</label>
+                <svg class="explore__search-icon" width="16" height="16" viewBox="0 0 16 16"
+                     fill="none" aria-hidden="true">
+                  <circle cx="7" cy="7" r="4.6" stroke="currentColor" stroke-width="1.4"/>
+                  <path d="m10.6 10.6 3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                </svg>
+                <input class="explore__search-input" id="learn-q" type="search"
+                       autocomplete="off" placeholder="A language, a subject, or something you keep tripping over&hellip;">
+                <button class="explore__search-clear" type="button" data-learn-clear hidden>
+                  <span class="visually-hidden">Clear the search</span>
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                    <path d="m3.5 3.5 7 7m0-7-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                  </svg>
+                </button>
+              </form>
+
+              <section class="explore__block" data-learn-underway hidden>
+                <p class="section-label">Underway</p>
+                <div class="path-grid" data-underway-list></div>
+              </section>
+
+              <!-- Suggestions, each carrying the reason it is here. -->
+              <section class="explore__block" data-learn-suggestions hidden>
+                <p class="section-label">Worth starting</p>
+                <div class="suggestions" data-learn-suggestion-list></div>
+              </section>
+
+              <section class="explore__block">
+                <p class="section-label">Everything in the library</p>
+                <p class="explore__count" data-learn-count role="status" aria-live="polite"></p>
+                <div class="path-grid" data-path-grid></div>
+                <div class="empty" data-learn-none hidden>
+                  <p class="empty__title">Nothing in the library matches that.</p>
+                  <p class="empty__body">
+                    The library is deliberately small &mdash; a handful of paths taken
+                    properly rather than a hundred taken badly. If what you are after
+                    isn&rsquo;t here, Aria will still work through it with you in a
+                    conversation.
+                  </p>
+                </div>
+              </section>
             </div>
 
-            <div class="empty">
-              <p class="empty__title">No path underway.</p>
-              <p class="empty__body">
-                Learning paths start from a direction, so this fills in once you have
-                one &mdash; whether you arrive with it or find it by exploring.
-              </p>
-            </div>
+            <!-- One path, in full. -->
+            <div data-path-detail hidden></div>
+
+            <!-- One topic, and the lesson in it. -->
+            <div data-topic-detail hidden></div>
+
           </div>
         </section>
 
         <!-- ── Build ──────────────────────────────────────────────────── -->
         <section class="view" id="view-build" data-view="build" tabindex="-1">
-          <div class="view__inner">
-            <div class="view__head">
-              <p class="eyebrow">Build</p>
-              <h2 class="view__title">Where an idea stops being an idea.</h2>
-              <p class="view__sub">
-                A workspace for writing real code with Aria alongside you &mdash;
-                explaining, reviewing, or doing the heavy lifting, depending on what
-                you want from her.
-              </p>
+          <div class="view__inner view__inner--full" data-build>
+
+            <!-- Nothing open: what you have, and a way to start something. -->
+            <div data-build-library>
+              <div class="view__head">
+                <p class="eyebrow">Build</p>
+                <h2 class="view__title">Where an idea stops being an idea.</h2>
+                <p class="view__sub">
+                  A workspace for writing real code with Aria alongside you &mdash;
+                  explaining, reviewing, or doing the heavy lifting, depending on what
+                  you want from her.
+                </p>
+              </div>
+
+              <div class="start" data-build-start>
+                <label class="start__label" for="build-want">What do you want to build?</label>
+                <div class="start__row">
+                  <input class="explore__search-input" id="build-want" type="text"
+                         autocomplete="off"
+                         placeholder="An expense tracker. A timer for revision. Anything small.">
+                  <button class="btn btn--primary" type="button" data-build-plan>Think it through</button>
+                </div>
+                <p class="start__note" data-build-note>
+                  Aria will suggest a shape for it &mdash; the files, and the order to do
+                  them in &mdash; before anything is written.
+                </p>
+                <div data-build-proposal></div>
+              </div>
+
+              <section class="explore__block" data-build-mine hidden>
+                <p class="section-label">Your projects</p>
+                <div class="path-grid" data-build-list></div>
+              </section>
             </div>
 
-            <div class="empty">
-              <p class="empty__title">The workshop is empty.</p>
-              <p class="empty__body">
-                Nothing has been built here yet. When it is, your files, output and
-                the conversation about them all live in this one place.
-              </p>
-            </div>
+            <!-- One project, open. -->
+            <div data-build-space hidden></div>
+
           </div>
         </section>
 
         <!-- ── Progress ───────────────────────────────────────────────── -->
         <section class="view" id="view-progress" data-view="progress" tabindex="-1">
-          <div class="view__inner">
+          <div class="view__inner view__inner--wide" data-progress>
             <div class="view__head">
               <p class="eyebrow">Progress</p>
               <h2 class="view__title">Evidence, not a scoreboard.</h2>
@@ -324,13 +456,20 @@
               </p>
             </div>
 
-            <div class="empty">
+            <p class="learn__loading" data-progress-loading>Loading&hellip;</p>
+
+            <!-- Every section below is built from work that happened. Until
+                 some has, this is the whole page and it says so. -->
+            <div class="empty" data-progress-empty hidden>
               <p class="empty__title">Nothing to show you yet.</p>
               <p class="empty__body">
                 This page only ever reflects real work, so it stays quiet until
-                there is some. That is the honest version.
+                there is some. Start a path, take a view on a field, or have a
+                conversation, and it fills itself in.
               </p>
             </div>
+
+            <div data-progress-body hidden></div>
           </div>
         </section>
 
@@ -346,13 +485,17 @@
               </p>
             </div>
 
-            <div class="empty">
+            <p class="learn__loading" data-projects-loading>Loading&hellip;</p>
+
+            <div class="empty" data-projects-empty hidden>
               <p class="empty__title">No projects yet.</p>
               <p class="empty__body">
                 The first one usually starts as a passing thought in a conversation
-                rather than a grand plan.
+                rather than a grand plan. Build is where they begin.
               </p>
             </div>
+
+            <div class="path-grid" data-projects-list hidden></div>
           </div>
         </section>
 
@@ -364,36 +507,157 @@
               <h2 class="view__title">How Aria works with you.</h2>
             </div>
 
-            <div class="settings-group">
-              <div>
-                <p class="settings-group__label">Account</p>
-                <p class="settings-group__hint">Your name, your email, and how you sign in.</p>
-              </div>
-              <div class="empty">
-                <p class="empty__title">No account attached.</p>
-                <p class="empty__body">
-                  Accounts aren&rsquo;t open yet. When they are, this is where you&rsquo;ll
-                  manage yours.
-                </p>
-              </div>
-            </div>
+            <form class="settings-form" data-settings-form novalidate>
 
-            <div class="settings-group">
-              <div>
-                <p class="settings-group__label">How you learn</p>
-                <p class="settings-group__hint">
-                  Experience, goals, interests and whether you&rsquo;d rather build first
-                  or be shown first.
-                </p>
+              <div class="settings-group">
+                <div>
+                  <p class="settings-group__label">Account</p>
+                  <p class="settings-group__hint">What Aria calls you, and the address you sign in with.</p>
+                </div>
+                <div class="settings-fields">
+                  <div class="field" data-field="name">
+                    <label class="field__label" for="settings-name">Name</label>
+                    <input class="field__input" id="settings-name" name="name" type="text"
+                           autocomplete="name" maxlength="60"
+                           aria-describedby="settings-name-error">
+                    <p class="field__error" id="settings-name-error" data-error role="alert"></p>
+                  </div>
+
+                  <div class="field" data-field="email">
+                    <label class="field__label" for="settings-email">Email</label>
+                    <input class="field__input" id="settings-email" name="email" type="email"
+                           inputmode="email" autocomplete="email" maxlength="254"
+                           aria-describedby="settings-email-error">
+                    <p class="field__error" id="settings-email-error" data-error role="alert"></p>
+                  </div>
+
+                  <!-- Only asked for once the address actually changes: it is
+                       the one edit here that could hand the account to someone
+                       else, so it costs a password. -->
+                  <div class="field" data-field="current_password" data-password-gate hidden>
+                    <label class="field__label" for="settings-password">Current password</label>
+                    <input class="field__input" id="settings-password" name="current_password"
+                           type="password" autocomplete="current-password"
+                           aria-describedby="settings-password-hint settings-password-error">
+                    <p class="field__note" id="settings-password-hint">
+                      Changing the address you sign in with needs your password.
+                    </p>
+                    <p class="field__error" id="settings-password-error" data-error role="alert"></p>
+                  </div>
+                </div>
               </div>
-              <div class="empty">
-                <p class="empty__title">Aria doesn&rsquo;t know you yet.</p>
-                <p class="empty__body">
-                  She learns this from a short conversation when you first arrive,
-                  and you can change any of it here afterwards.
-                </p>
+
+              <div class="settings-group">
+                <div>
+                  <p class="settings-group__label">Experience</p>
+                  <p class="settings-group__hint">How much of this you have done before. It only sets the height Aria pitches at.</p>
+                </div>
+                <div class="option-list" data-options="experience" data-profile-field="experience"
+                     data-select="one" role="group" aria-label="Your experience"></div>
               </div>
-            </div>
+
+              <div class="settings-group">
+                <div>
+                  <p class="settings-group__label">Goals</p>
+                  <p class="settings-group__hint">What you are here for. More than one is normal.</p>
+                </div>
+                <div class="option-grid" data-options="goals" data-profile-field="goals"
+                     data-select="many" role="group" aria-label="Your goals"></div>
+              </div>
+
+              <div class="settings-group">
+                <div>
+                  <p class="settings-group__label">Interests</p>
+                  <p class="settings-group__hint">The corners of technology you are curious about.</p>
+                </div>
+                <div class="option-groups" data-options="interests" data-profile-field="interests"
+                     data-select="many" data-grouped="true" role="group"
+                     aria-label="Fields you are curious about"></div>
+              </div>
+
+              <div class="settings-group">
+                <div>
+                  <p class="settings-group__label">How you learn</p>
+                  <p class="settings-group__hint">Whether you would rather build first or be shown first.</p>
+                </div>
+                <div class="option-list" data-options="learningPreference"
+                     data-profile-field="learning_preference" data-select="one" role="group"
+                     aria-label="How you like to be taught"></div>
+              </div>
+
+              <div class="settings-group">
+                <div>
+                  <p class="settings-group__label">Direction</p>
+                  <p class="settings-group__hint">Where you are pointed for now. Still exploring is a real answer.</p>
+                </div>
+                <div class="option-grid" data-options="primaryField" data-profile-field="primary_field"
+                     data-select="one" role="group" aria-label="Your direction"></div>
+              </div>
+
+              <div class="settings-actions">
+                <button class="btn btn--primary" type="submit">Save changes</button>
+                <p class="settings-actions__status" data-settings-status role="status" aria-live="polite"></p>
+              </div>
+
+              <p class="notice" data-settings-notice hidden>
+                <span class="notice__mark" aria-hidden="true"></span>
+                <span data-settings-notice-text></span>
+              </p>
+
+            </form>
+
+              <div class="settings-group">
+                <div>
+                  <p class="settings-group__label">Memory</p>
+                  <p class="settings-group__hint">
+                    What Aria has picked up about you from your conversations.
+                    Everything here is yours to correct or remove.
+                  </p>
+                </div>
+
+                <div class="memory" data-memory>
+                  <p class="memory__loading" data-memory-loading>Loading&hellip;</p>
+
+                  <div class="empty" data-memory-empty hidden>
+                    <p class="empty__title">Aria hasn&rsquo;t picked anything up yet.</p>
+                    <p class="empty__body">
+                      She keeps the few things that would change how a later
+                      conversation goes &mdash; what you&rsquo;re building, what keeps
+                      tripping you up, how you like to be taught. Not what you asked
+                      last Tuesday.
+                    </p>
+                  </div>
+
+                  <div class="memory__list" data-memory-list role="list"></div>
+
+                  <div class="memory__foot" data-memory-foot hidden>
+                    <p class="memory__count" data-memory-count></p>
+                    <button class="btn btn--secondary btn--sm" type="button" data-memory-clear>
+                      Forget everything
+                    </button>
+                  </div>
+
+                  <div class="memory__confirm" data-memory-confirm hidden>
+                    <p class="memory__confirm-text">
+                      This removes everything Aria remembers about you, permanently.
+                      Your conversations stay; what she drew from them does not.
+                    </p>
+                    <div class="memory__confirm-actions">
+                      <button class="btn btn--primary btn--sm" type="button" data-memory-clear-yes>
+                        Yes, forget it all
+                      </button>
+                      <button class="btn btn--ghost btn--sm" type="button" data-memory-clear-no>
+                        Keep it
+                      </button>
+                    </div>
+                  </div>
+
+                  <p class="notice" data-memory-notice hidden>
+                    <span class="notice__mark" aria-hidden="true"></span>
+                    <span data-memory-notice-text></span>
+                  </p>
+                </div>
+              </div>
           </div>
         </section>
 
@@ -401,6 +665,14 @@
     </div>
   </div>
 
+  <script src="../js/session.js"></script>
+  <script src="../js/markdown.js"></script>
   <script src="../js/app.js"></script>
+  <script src="../js/chat.js"></script>
+  <script src="../js/memory.js"></script>
+  <script src="../js/explore.js"></script>
+  <script src="../js/learn.js"></script>
+  <script src="../js/progress.js"></script>
+  <script src="../js/build.js"></script>
 </body>
 </html>

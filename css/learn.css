@@ -1,0 +1,870 @@
+/* ==========================================================================
+   Aria — Learn
+   The library, one path, and one topic with a lesson in it.
+
+   Mint is Learn's accent, as Explore's is lime. Everything else is borrowed
+   deliberately: the search field, the chips, the suggestion cards and Aria's
+   prose styles are the same components used elsewhere, because a second
+   visual language for the same job would only make the app feel larger.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Where you left off
+
+   The same card appears on Home and at the top of Learn. It is the one place
+   in the app that says "we", because it is the only one describing something
+   the two of you did together.
+   -------------------------------------------------------------------------- */
+
+.resume {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-5);
+  padding: var(--s-6);
+  background: var(--mint);
+  border-radius: var(--r-2xl);
+  color: var(--ink);
+}
+
+.resume__body {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.resume__where {
+  font-size: var(--fs-eyebrow);
+  font-weight: 700;
+  letter-spacing: var(--ls-eyebrow);
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+.resume__line {
+  margin-top: 0.4rem;
+  font-family: var(--font-display);
+  font-size: var(--fs-h3);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.resume__next {
+  margin-top: 0.5rem;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  opacity: 0.78;
+}
+
+.resume__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* --------------------------------------------------------------------------
+   The library
+   -------------------------------------------------------------------------- */
+
+.path-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
+  gap: 0.6rem;
+}
+
+.path-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: var(--s-5);
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-lg);
+  text-align: left;
+  transition: transform var(--t-base) var(--ease),
+              border-color var(--t-base) var(--ease),
+              box-shadow var(--t-base) var(--ease);
+}
+
+.path-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--line);
+  box-shadow: var(--shadow-md);
+}
+
+.path-card__kind {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: var(--ls-eyebrow);
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.path-card__name {
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.022em;
+  color: var(--ink);
+}
+
+.path-card__tagline {
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+.path-card__meta {
+  margin-top: auto;
+  padding-top: 0.6rem;
+  font-size: 0.6875rem;
+  color: var(--ink-faint);
+}
+
+/* --------------------------------------------------------------------------
+   Progress
+
+   A bar and a count, never a percentage and never a score. It says how much
+   of the plan has been worked through, which is a fact — not how much of it
+   is understood, which is not ours to claim.
+   -------------------------------------------------------------------------- */
+
+.meter {
+  display: block;
+  height: 5px;
+  margin-top: 0.65rem;
+  background: var(--cream-deep);
+  border-radius: var(--r-pill);
+  overflow: hidden;
+}
+
+.meter__fill {
+  display: block;
+  height: 100%;
+  background: var(--mint-deep);
+  border-radius: var(--r-pill);
+  transition: width var(--t-slow) var(--ease-out);
+}
+
+.meter__fill--done { background: var(--ink); }
+
+.progress-line {
+  margin-top: 0.45rem;
+  font-size: var(--fs-xs);
+  color: var(--ink-muted);
+}
+
+/* --------------------------------------------------------------------------
+   One path
+   -------------------------------------------------------------------------- */
+
+.path__head { margin-bottom: var(--s-8); }
+
+.path__name {
+  margin-top: var(--s-3);
+  font-family: var(--font-display);
+  font-size: clamp(1.875rem, 1.2rem + 2vw, 2.5rem);
+  font-weight: 800;
+  letter-spacing: -0.032em;
+  color: var(--ink);
+}
+
+.path__tagline {
+  margin-top: var(--s-3);
+  font-size: var(--fs-lead);
+  line-height: var(--lh-body);
+  color: var(--ink-muted);
+  max-width: 44ch;
+}
+
+.path__about {
+  margin-top: var(--s-6);
+  padding: var(--s-6);
+  background: var(--surface);
+  border-radius: var(--r-xl);
+  font-size: var(--fs-lead);
+  line-height: 1.6;
+  color: var(--ink);
+  max-width: 62ch;
+}
+
+/* What you can do at the end of it, stated as a capability rather than a
+   list of topics covered. */
+.path__outcome {
+  margin-top: var(--s-4);
+  padding: var(--s-5) var(--s-6);
+  background: var(--mint);
+  border-radius: var(--r-xl);
+  max-width: 62ch;
+}
+
+.path__outcome-label {
+  font-size: var(--fs-eyebrow);
+  font-weight: 700;
+  letter-spacing: var(--ls-eyebrow);
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+.path__outcome-body {
+  margin-top: 0.4rem;
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+.path__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: var(--s-6);
+}
+
+.path__state {
+  flex-basis: 100%;
+  max-width: 24rem;
+}
+
+.path__note {
+  margin-top: var(--s-5);
+  padding-left: 0.9rem;
+  border-left: 2px solid var(--line);
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+  color: var(--ink-muted);
+}
+
+/* --------------------------------------------------------------------------
+   Modules and topics
+   -------------------------------------------------------------------------- */
+
+.module {
+  margin-top: var(--s-6);
+  padding: var(--s-5) 0 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.module__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem var(--s-4);
+  margin-bottom: 0.35rem;
+}
+
+.module__name {
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  color: var(--ink);
+}
+
+.module__count {
+  margin-left: auto;
+  font-size: var(--fs-xs);
+  color: var(--ink-faint);
+  white-space: nowrap;
+}
+
+.module__summary {
+  margin-bottom: 0.75rem;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+/* Depth is what makes a personalised starting point possible, so it is shown
+   rather than hidden — somebody who wants the ground floor can find it. */
+.depth {
+  padding: 0.1rem 0.5rem;
+  border-radius: var(--r-pill);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.depth--ground { background: rgba(184, 231, 209, 0.55); color: #24503d; }
+.depth--core   { background: rgba(22, 22, 19, 0.07);    color: var(--ink-soft); }
+.depth--deeper { background: rgba(74, 92, 245, 0.12);   color: #2b36a8; }
+
+/* A skip Aria is offering, with the assumption it rests on stated out loud.
+   Offered, never imposed: the module stays exactly where it was. */
+.module__skip {
+  margin-bottom: 0.75rem;
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+.module__topics {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.topic-row {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  padding: 0.6rem 0.7rem;
+  border-radius: var(--r-sm);
+  text-align: left;
+  color: var(--ink-soft);
+  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+
+.topic-row:hover { background: rgba(22, 22, 19, 0.05); color: var(--ink); }
+
+.topic-row__tick {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  border: 1.5px solid var(--line);
+  border-radius: 50%;
+  font-size: 0.7rem;
+  color: transparent;
+}
+
+.topic-row--done .topic-row__tick {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--lime);
+}
+
+.topic-row__name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+}
+
+.topic-row--done .topic-row__name { color: var(--ink-muted); }
+
+/* Where Aria suggests beginning, given what they said about their experience.
+   A marker in the list rather than a lock on the rows above it. */
+.start-here {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: var(--s-6) 0 0;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.start-here::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--mint-deep);
+}
+
+/* --------------------------------------------------------------------------
+   One topic
+   -------------------------------------------------------------------------- */
+
+.topic__head { margin-bottom: var(--s-6); }
+
+.topic__where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--fs-xs);
+  color: var(--ink-faint);
+}
+
+.topic__name {
+  margin-top: var(--s-3);
+  font-family: var(--font-display);
+  font-size: clamp(1.625rem, 1.1rem + 1.6vw, 2.125rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+
+/* The curated ground. It is here whether or not Aria can be reached, which is
+   the whole reason it is written rather than generated. */
+.topic__idea {
+  margin-top: var(--s-5);
+  padding: var(--s-6);
+  background: var(--surface);
+  border-radius: var(--r-xl);
+  font-size: var(--fs-lead);
+  line-height: 1.62;
+  color: var(--ink);
+  max-width: 64ch;
+}
+
+/* The curated text is written in the same Markdown Aria answers in, so a
+   backtick in it has to arrive as code rather than as a backtick. */
+.topic__idea code,
+.close-out__check code {
+  padding: 0.12em 0.35em;
+  background: rgba(22, 22, 19, 0.06);
+  border-radius: var(--r-xs);
+  font-family: var(--font-code);
+  font-size: 0.9em;
+  color: var(--ink);
+}
+
+/* --------------------------------------------------------------------------
+   The lesson
+   -------------------------------------------------------------------------- */
+
+.lesson { margin-top: var(--s-8); }
+
+.lesson__label {
+  margin-bottom: var(--s-3);
+  font-size: var(--fs-eyebrow);
+  font-weight: 700;
+  letter-spacing: var(--ls-eyebrow);
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.lesson__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.lesson__actions .filter[disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.lesson__thread {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-6);
+  margin-top: var(--s-6);
+}
+
+.lesson__thread:empty { margin-top: 0; }
+
+.lesson__composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  margin-top: var(--s-6);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--line-soft);
+}
+
+.lesson__input {
+  flex: 1;
+  min-height: 2.75rem;
+  max-height: 14rem;
+  padding: 0.7rem 0.9rem;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  font-family: inherit;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--ink);
+  resize: none;
+}
+
+.lesson__input:focus {
+  outline: none;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(74, 92, 245, 0.16);
+}
+
+.lesson__input::placeholder { color: var(--ink-faint); }
+
+.lesson__note {
+  margin-top: var(--s-4);
+  padding: var(--s-4) var(--s-5);
+  background: var(--cream-deep);
+  border-radius: var(--r-md);
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+.lesson__error {
+  margin-top: var(--s-4);
+  padding: 0.7rem 0.9rem;
+  border-left: 2px solid var(--coral);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+/* --------------------------------------------------------------------------
+   Practice
+
+   Deliberately a separate block from the lesson rather than another message
+   in it: a challenge is a thing with a state — open, hinted, marked — and it
+   should look like one.
+   -------------------------------------------------------------------------- */
+
+.practice { margin-top: var(--s-10); }
+
+.practice__opener {
+  padding: var(--s-6);
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-xl);
+}
+
+.practice__invite {
+  margin-bottom: var(--s-5);
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+  color: var(--ink-muted);
+  max-width: 54ch;
+}
+
+.practice__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.practice__pick {
+  height: 2.25rem;
+  padding: 0 0.6rem;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  font-family: inherit;
+  font-size: var(--fs-xs);
+  color: var(--ink-soft);
+}
+
+.practice__pick:focus {
+  outline: none;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(74, 92, 245, 0.16);
+}
+
+.challenge {
+  padding: var(--s-6);
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-sm);
+}
+
+.challenge__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: var(--s-4);
+}
+
+.challenge__form {
+  font-size: var(--fs-eyebrow);
+  font-weight: 700;
+  letter-spacing: var(--ls-eyebrow);
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+/* How hard, and — where something moved it — why. Difficulty that adapts in
+   silence is difficulty nobody can disagree with. */
+.level {
+  padding: 0.1rem 0.5rem;
+  border-radius: var(--r-pill);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.level--gentle   { background: rgba(184, 231, 209, 0.55); color: #24503d; }
+.level--standard { background: rgba(22, 22, 19, 0.07);    color: var(--ink-soft); }
+.level--stretch  { background: rgba(245, 100, 79, 0.16);  color: #8d2c1c; }
+
+.challenge__pitch {
+  margin-bottom: var(--s-4);
+  padding-left: 0.8rem;
+  border-left: 2px solid var(--mint-deep);
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+.challenge__prompt {
+  font-size: var(--fs-lead);
+  line-height: 1.6;
+  color: var(--ink);
+  max-width: 62ch;
+}
+
+.challenge__prompt > * + * { margin-top: 0.8rem; }
+.challenge__prompt code {
+  padding: 0.12em 0.35em;
+  background: rgba(22, 22, 19, 0.06);
+  border-radius: var(--r-xs);
+  font-family: var(--font-code);
+  font-size: 0.88em;
+}
+
+.challenge__starter {
+  margin-top: var(--s-5);
+  padding: 0.9rem 1rem;
+  background: var(--ink);
+  border-radius: var(--r-md);
+  overflow-x: auto;
+}
+
+.challenge__starter code {
+  font-family: var(--font-code);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--ink-invert);
+}
+
+/* --------------------------------------------------------------------------
+   Hints
+
+   A ladder, shown as one. Each rung stays visible once taken, so it is clear
+   how much help this one took — including to the person who took it.
+   -------------------------------------------------------------------------- */
+
+.hints {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: var(--s-5);
+  padding: var(--s-4) var(--s-5);
+  background: var(--cream-deep);
+  border-radius: var(--r-md);
+}
+
+.hint {
+  display: flex;
+  gap: 0.7rem;
+  align-items: flex-start;
+}
+
+.hint__step {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  margin-top: 0.05rem;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--lime);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.hint__text {
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.hint__text code {
+  padding: 0.1em 0.3em;
+  background: rgba(22, 22, 19, 0.07);
+  border-radius: var(--r-xs);
+  font-family: var(--font-code);
+  font-size: 0.9em;
+}
+
+/* --------------------------------------------------------------------------
+   Answering, and being marked
+   -------------------------------------------------------------------------- */
+
+.challenge__work { margin-top: var(--s-6); }
+
+.challenge__answer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.lesson__input.is-code {
+  font-family: var(--font-code);
+  font-size: 0.8125rem;
+}
+
+.practice__swap {
+  align-self: flex-start;
+  margin-top: 0.2rem;
+  font-size: var(--fs-xs);
+  color: var(--ink-faint);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--line);
+}
+
+.practice__swap:hover { color: var(--ink-muted); }
+
+/* The mark. The word is small and the feedback is not, because the feedback
+   is the part that teaches. */
+.verdict {
+  margin-top: var(--s-6);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--line-soft);
+}
+
+.verdict__mine {
+  margin-bottom: var(--s-5);
+  padding: 0.7rem 0.9rem;
+  background: var(--cream-deep);
+  border-radius: var(--r-md);
+}
+
+.verdict__mine-label {
+  font-size: var(--fs-eyebrow);
+  font-weight: 700;
+  letter-spacing: var(--ls-eyebrow);
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.verdict__mine-text {
+  margin-top: 0.3rem;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--ink-soft);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.verdict__word {
+  display: inline-block;
+  margin-bottom: 0.6rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: var(--r-pill);
+  font-size: var(--fs-xs);
+  font-weight: 650;
+}
+
+.verdict--right  .verdict__word { background: var(--lime);              color: var(--ink); }
+.verdict--close  .verdict__word { background: rgba(184, 231, 209, 0.7); color: #24503d; }
+.verdict--off    .verdict__word { background: rgba(245, 100, 79, 0.18); color: #8d2c1c; }
+.verdict--walked .verdict__word { background: rgba(22, 22, 19, 0.08);   color: var(--ink-soft); }
+
+.verdict__body {
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  color: var(--ink);
+  max-width: 62ch;
+}
+
+.verdict__body + .practice__row { margin-top: var(--s-6); }
+
+/* --------------------------------------------------------------------------
+   Closing a topic
+
+   Finishing and understanding are different claims. The tick records that
+   they worked through it; the confidence row is their own word about how it
+   landed, and nothing infers it for them.
+   -------------------------------------------------------------------------- */
+
+.close-out {
+  margin-top: var(--s-10);
+  padding: var(--s-6);
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-xl);
+}
+
+.close-out__check {
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+.close-out__check strong { font-weight: 650; }
+
+.close-out__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: var(--s-5);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--line-soft);
+}
+
+.close-out__label {
+  margin-right: 0.3rem;
+  font-size: var(--fs-xs);
+  color: var(--ink-muted);
+}
+
+.close-out__aside {
+  flex-basis: 100%;
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+  color: var(--ink-faint);
+}
+
+.topic__foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: var(--s-8);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--line-soft);
+}
+
+.topic__step {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.topic__step:hover { color: var(--ink); }
+.topic__step--next { color: var(--ink); }
+
+.learn__loading {
+  padding-block: var(--s-12);
+  font-size: var(--fs-sm);
+  color: var(--ink-faint);
+}
+
+@media (max-width: 46rem) {
+  .resume { padding: var(--s-5); }
+  .path__about,
+  .topic__idea { padding: var(--s-5); }
+  .lesson__composer { flex-direction: column; align-items: stretch; }
+}
+
+/* --------------------------------------------------------------------------
+   Doing something with a topic
+
+   An offer at the end of a topic, not a step in it. The path is complete
+   without this, and the wording says so rather than implying a gap.
+   -------------------------------------------------------------------------- */
+
+.close-out__build {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+  margin-top: var(--s-5);
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--line-soft);
+}
+
+.close-out__build-line {
+  flex: 1 1 16rem;
+  min-width: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--ink-muted);
+}

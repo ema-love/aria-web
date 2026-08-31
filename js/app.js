@@ -148,18 +148,531 @@
     grow(field);
   });
 
-  /* ---- Time-aware greeting --------------------------------------------
-     Read from the browser clock. Once Aria knows a name it goes here too. */
+  /* ==================================================================== *
+   * Who Aria is talking to
+   *
+   * The shell is served only to signed-in people, so this is a fetch of
+   * detail rather than a permission check — the server already refused
+   * anyone who had no business here.
+   * ==================================================================== */
 
-  var greeting = document.querySelector('[data-greeting]');
+  var api = window.Aria.api;
 
-  if (greeting) {
-    var hour = new Date().getHours();
-    var part = 'evening';
+  window.Aria.watchSession();
 
-    if (hour < 12) part = 'morning';
-    else if (hour < 18) part = 'afternoon';
+  var catalogue = null;
+  var account = null;
+  var profile = null;
+  var highlights = [];
 
-    greeting.textContent = 'Good ' + part + '.';
+  /* ---- Catalogue lookups ---------------------------------------------- */
+
+  var LIST_FOR = {
+    experience: 'experience',
+    goals: 'goals',
+    interests: 'interests',
+    learning_preference: 'learningPreference',
+    primary_field: 'primaryField'
+  };
+
+  function labelOf(field, id) {
+    if (!catalogue || !id) return '';
+
+    var list = catalogue[LIST_FOR[field]] || [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === id) return list[i].label;
+    }
+    return '';
   }
+
+  function labelsOf(field, ids) {
+    return (ids || [])
+      .map(function (id) { return labelOf(field, id); })
+      .filter(Boolean);
+  }
+
+  // Chat draws its opening suggestions from the same profile and the same
+  // catalogue. Published here so it is fetched once, not twice.
+  window.AriaApp = { labelOf: labelOf, labelsOf: labelsOf };
+
+  function announceProfile() {
+    window.dispatchEvent(
+      new CustomEvent('aria:profile', { detail: { user: account, profile: profile } })
+    );
+  }
+
+  /** Joins a list the way a person would say it out loud. */
+  function sentenceList(items, limit) {
+    var list = items.slice(0, limit || items.length);
+    var extra = items.length - list.length;
+
+    var text =
+      list.length <= 1
+        ? list.join('')
+        : list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1];
+
+    if (extra > 0) text += ', plus ' + extra + ' more';
+    return text;
+  }
+
+  /* ---- Home ------------------------------------------------------------
+     Personalisation here is deterministic: the same profile always produces
+     the same sentence. Aria is reading back what she was told, not guessing. */
+
+  function greetingLine() {
+    var part = window.Aria.partOfDay();
+    var name = window.Aria.firstName(account.name);
+    return name ? 'Good ' + part + ', ' + name + '.' : 'Good ' + part + '.';
+  }
+
+  function directionSentence() {
+    var direction = profile.primary_field;
+
+    if (direction && direction !== 'still-exploring') {
+      return 'You’re pointed at ' + labelOf('primary_field', direction) +
+             ' right now — the rest of the map stays open anyway.';
+    }
+
+    var interests = labelsOf('interests', profile.interests).filter(function (label) {
+      return label !== "I'm not sure yet";
+    });
+
+    if (interests.length) {
+      return sentenceList(interests, 2) + ' caught your eye. Worth finding out ' +
+             'what ' + (interests.length === 1 ? 'it is' : 'they are') + ' actually like.';
+    }
+
+    return 'You haven’t picked a direction yet, which is the least crowded ' +
+           'part of the map and a perfectly good place to stand.';
+  }
+
+  function experienceSentence() {
+    switch (profile.experience) {
+      case 'new':
+        return 'Starting from nothing is a real starting point, and a common one.';
+      case 'beginner':
+        return 'You’ve made a start. We build on that rather than around it.';
+      case 'some':
+        return 'Some of it clicks already. We’ll go after the parts that don’t.';
+      case 'intermediate':
+        return 'You can build things. Let’s go after the gaps you already suspect.';
+      case 'advanced':
+        return 'You know your way around. Tell me what you’re actually after.';
+      default:
+        return 'Tell me a little about where you’re starting and I’ll pitch things better.';
+    }
+  }
+
+  var FACTS = [
+    { field: 'experience',          term: 'Experience',    empty: 'Not said yet' },
+    { field: 'goals',               term: 'Here for',      empty: 'Nothing named yet', many: true },
+    { field: 'interests',           term: 'Curious about', empty: 'Nothing marked yet', many: true, limit: 5 },
+    { field: 'learning_preference', term: 'Prefers',       empty: 'No preference given' },
+    { field: 'primary_field',       term: 'Direction',     empty: 'Still exploring' }
+  ];
+
+  /**
+   * One thing Aria is carrying over from an earlier conversation.
+   *
+   * Shown as her own note rather than folded into the greeting. Memory is
+   * written about the person — "Is building a shift-swapping app" — and
+   * splicing that into a sentence addressed to them produces exactly the
+   * grammar you would expect. Presented as a note, the third person is
+   * correct, and it is honest about where it came from.
+   *
+   * One line only. Settings is where the whole of it lives.
+   */
+  function renderMemoryNote() {
+    var note = document.querySelector('[data-memory-note]');
+    if (!note) return;
+
+    var body = note.querySelector('[data-memory-note-text]');
+    if (!highlights.length || !body) {
+      note.hidden = true;
+      return;
+    }
+
+    body.textContent = highlights[0].content.replace(/\.$/, '') + '.';
+    note.hidden = false;
+  }
+
+  function renderHome() {
+    var line = document.querySelector('[data-greeting]');
+    var aside = document.querySelector('[data-greeting-aside]');
+    var facts = document.querySelector('[data-profile-facts]');
+
+    if (line) line.textContent = greetingLine();
+    if (aside) aside.textContent = directionSentence() + ' ' + experienceSentence();
+
+    renderMemoryNote();
+
+    if (!facts) return;
+
+    facts.textContent = '';
+
+    FACTS.forEach(function (fact) {
+      var value = fact.many
+        ? sentenceList(labelsOf(fact.field, profile[fact.field]), fact.limit)
+        : labelOf(fact.field, profile[fact.field]);
+
+      var dt = document.createElement('dt');
+      dt.textContent = fact.term;
+
+      var dd = document.createElement('dd');
+      dd.textContent = value || fact.empty;
+      if (!value) dd.className = 'is-empty';
+
+      facts.appendChild(dt);
+      facts.appendChild(dd);
+    });
+  }
+
+  function renderAccount() {
+    var initials = document.querySelector('[data-initials]');
+    var name = document.querySelector('[data-account-name]');
+    var email = document.querySelector('[data-account-email]');
+
+    if (initials) {
+      initials.textContent = (window.Aria.firstName(account.name)[0] || 'A').toUpperCase();
+    }
+    if (name) name.textContent = account.name;
+    if (email) {
+      email.textContent = account.email;
+      email.title = account.email;
+    }
+  }
+
+  /* ---- Settings --------------------------------------------------------
+     The same option control onboarding uses, rendered from the same
+     catalogue, over a working copy that only reaches the server on Save. */
+
+  var draft = {};
+  var settingsForm = document.querySelector('[data-settings-form]');
+
+  /** Options that mean "none of the above" and so clear everything else. */
+  var EXCLUSIVE = { interests: ['not-sure'] };
+
+  var EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+  function optionButton(option) {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'option' + (option.hint ? '' : ' option--chip');
+    button.dataset.value = option.id;
+    button.setAttribute('aria-pressed', 'false');
+
+    var text = document.createElement('span');
+    text.className = 'option__text';
+
+    var label = document.createElement('span');
+    label.className = 'option__label';
+    label.textContent = option.label;
+    text.appendChild(label);
+
+    if (option.hint) {
+      var hint = document.createElement('span');
+      hint.className = 'option__hint';
+      hint.textContent = option.hint;
+      text.appendChild(hint);
+    }
+
+    var tick = document.createElement('span');
+    tick.className = 'option__tick';
+    tick.setAttribute('aria-hidden', 'true');
+
+    button.appendChild(text);
+    button.appendChild(tick);
+    return button;
+  }
+
+  function renderOptionGroup(container) {
+    var list = catalogue[container.dataset.options] || [];
+    container.textContent = '';
+
+    if (container.dataset.grouped !== 'true') {
+      list.forEach(function (option) {
+        container.appendChild(optionButton(option));
+      });
+      return;
+    }
+
+    var order = [];
+    var byGroup = {};
+
+    list.forEach(function (option) {
+      var group = option.group || 'Other';
+      if (!byGroup[group]) {
+        byGroup[group] = [];
+        order.push(group);
+      }
+      byGroup[group].push(option);
+    });
+
+    order.forEach(function (groupName) {
+      var wrapper = document.createElement('div');
+      wrapper.className = 'option-group';
+
+      var heading = document.createElement('p');
+      heading.className = 'option-group__label';
+      heading.textContent = groupName;
+      wrapper.appendChild(heading);
+
+      var grid = document.createElement('div');
+      grid.className = 'option-grid';
+      byGroup[groupName].forEach(function (option) {
+        grid.appendChild(optionButton(option));
+      });
+
+      wrapper.appendChild(grid);
+      container.appendChild(wrapper);
+    });
+  }
+
+  function syncOptionGroup(container) {
+    var field = container.dataset.profileField;
+    var value = draft[field];
+    var chosen = Array.isArray(value) ? value : value ? [value] : [];
+
+    container.querySelectorAll('.option').forEach(function (button) {
+      button.setAttribute(
+        'aria-pressed',
+        chosen.indexOf(button.dataset.value) === -1 ? 'false' : 'true'
+      );
+    });
+  }
+
+  function settingsGroups() {
+    return settingsForm
+      ? Array.prototype.slice.call(settingsForm.querySelectorAll('[data-profile-field]'))
+      : [];
+  }
+
+  function loadDraft() {
+    draft = {
+      experience: profile.experience || null,
+      goals: (profile.goals || []).slice(),
+      interests: (profile.interests || []).slice(),
+      learning_preference: profile.learning_preference || null,
+      primary_field: profile.primary_field || null
+    };
+
+    if (!settingsForm) return;
+
+    settingsForm.elements.name.value = account.name;
+    settingsForm.elements.email.value = account.email;
+    settingsForm.elements.current_password.value = '';
+    syncPasswordGate();
+
+    settingsGroups().forEach(syncOptionGroup);
+  }
+
+  function toggleOption(container, value) {
+    var field = container.dataset.profileField;
+
+    if (container.dataset.select === 'one') {
+      draft[field] = draft[field] === value ? null : value;
+    } else {
+      var chosen = Array.isArray(draft[field]) ? draft[field].slice() : [];
+      var exclusive = EXCLUSIVE[container.dataset.options] || [];
+      var at = chosen.indexOf(value);
+
+      if (at === -1) {
+        chosen = exclusive.indexOf(value) === -1
+          ? chosen.filter(function (id) { return exclusive.indexOf(id) === -1; })
+          : [];
+        chosen.push(value);
+      } else {
+        chosen.splice(at, 1);
+      }
+
+      draft[field] = chosen;
+    }
+
+    syncOptionGroup(container);
+  }
+
+  function settingsStatus(message) {
+    var status = document.querySelector('[data-settings-status]');
+    if (!status) return;
+
+    status.textContent = message || '';
+    status.classList.toggle('is-visible', Boolean(message));
+  }
+
+  function settingsSay(message) {
+    var box = document.querySelector('[data-settings-notice]');
+    var text = document.querySelector('[data-settings-notice-text]');
+    if (!box || !text) return;
+
+    text.textContent = message || '';
+    box.hidden = !message;
+  }
+
+  var ACCOUNT_FIELDS = ['name', 'email', 'current_password'];
+
+  function fieldError(name, message) {
+    if (!settingsForm) return;
+
+    var field = settingsForm.querySelector('[data-field="' + name + '"]');
+    if (!field) return;
+
+    var slot = field.querySelector('[data-error]');
+    var input = field.querySelector('.field__input');
+
+    field.classList.toggle('field--invalid', Boolean(message));
+    if (input) input.setAttribute('aria-invalid', message ? 'true' : 'false');
+    if (slot) slot.textContent = message || '';
+  }
+
+  function clearFieldErrors() {
+    ACCOUNT_FIELDS.forEach(function (name) { fieldError(name, ''); });
+  }
+
+  /**
+   * The password field only exists while the address is actually different.
+   * Reverting the address puts it away again, and empties it.
+   */
+  function syncPasswordGate() {
+    if (!settingsForm) return;
+
+    var gate = settingsForm.querySelector('[data-password-gate]');
+    if (!gate) return;
+
+    var changed = settingsForm.elements.email.value.trim().toLowerCase() !== account.email;
+
+    gate.hidden = !changed;
+    if (!changed) {
+      settingsForm.elements.current_password.value = '';
+      fieldError('current_password', '');
+    }
+  }
+
+  if (settingsForm) {
+    settingsForm.addEventListener('click', function (event) {
+      var button = event.target.closest('.option');
+      if (!button) return;
+
+      var container = button.closest('[data-profile-field]');
+      if (container) toggleOption(container, button.dataset.value);
+    });
+
+    settingsForm.addEventListener('input', function (event) {
+      if (event.target === settingsForm.elements.email) syncPasswordGate();
+    });
+
+    settingsForm.addEventListener('submit', function (event) {
+      event.preventDefault();
+
+      var submit = settingsForm.querySelector('button[type="submit"]');
+      var name = settingsForm.elements.name.value.trim();
+      var email = settingsForm.elements.email.value.trim().toLowerCase();
+      var password = settingsForm.elements.current_password.value;
+
+      clearFieldErrors();
+      settingsSay('');
+
+      // Answered here first so nobody waits on a round trip for a typo; the
+      // server checks all of it again regardless.
+      var firstBad = null;
+
+      if (name.length < 2) {
+        fieldError('name', 'Aria needs something to call you.');
+        firstBad = firstBad || settingsForm.elements.name;
+      }
+
+      if (!EMAIL.test(email)) {
+        fieldError('email', 'That address is missing a piece.');
+        firstBad = firstBad || settingsForm.elements.email;
+      } else if (email !== account.email && !password) {
+        fieldError('current_password', 'Confirm your password to change your address.');
+        firstBad = firstBad || settingsForm.elements.current_password;
+      }
+
+      if (firstBad) {
+        firstBad.focus();
+        return;
+      }
+
+      var accountPatch = { name: name };
+      if (email !== account.email) {
+        accountPatch.email = email;
+        accountPatch.current_password = password;
+      }
+
+      submit.disabled = true;
+      settingsStatus('Saving…');
+
+      // The account call goes first and alone: if the password is wrong, the
+      // profile is left untouched rather than half-saved.
+      api
+        .patch('/api/account', accountPatch)
+        .then(function () {
+          return api.patch('/api/profile', draft);
+        })
+        .then(function (latest) {
+          account = latest.user;
+          profile = latest.profile;
+          highlights = latest.highlights || [];
+
+          renderAccount();
+          renderHome();
+          announceProfile();
+          loadDraft();
+
+          settingsStatus('Saved');
+          setTimeout(function () { settingsStatus(''); }, 2400);
+        })
+        .catch(function (error) {
+          settingsStatus('');
+
+          var placed = false;
+          ACCOUNT_FIELDS.forEach(function (field) {
+            var message = error.errors && error.errors[field];
+            if (!message) return;
+            fieldError(field, message);
+            if (!placed) {
+              settingsForm.elements[field].focus();
+              placed = true;
+            }
+          });
+
+          if (!placed) settingsSay(error.message);
+        })
+        .then(function () {
+          submit.disabled = false;
+        });
+    });
+  }
+
+  /* ---- Sign out --------------------------------------------------------- */
+
+  document.addEventListener('click', function (event) {
+    if (!event.target.closest('[data-signout]')) return;
+    window.Aria.signOut().catch(function () {
+      // Even if the request fails, the session is no use to anyone here.
+      window.location.href = '/';
+    });
+  });
+
+  /* ---- Start ------------------------------------------------------------ */
+
+  Promise.all([api.get('/api/options'), api.get('/api/profile')])
+    .then(function (results) {
+      catalogue = results[0];
+      account = results[1].user;
+      profile = results[1].profile || {};
+      highlights = results[1].highlights || [];
+
+      renderAccount();
+      renderHome();
+      announceProfile();
+
+      settingsGroups().forEach(renderOptionGroup);
+      loadDraft();
+    })
+    .catch(function (error) {
+      // A 401 has already sent the person to sign in; anything else is worth
+      // saying out loud.
+      if (error.status !== 401) settingsSay(error.message);
+    });
 })();

@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Marks the document as scripted before first paint, so the stylesheet
+       knows whether to hide things JavaScript will reveal. Without this the
+       pages fall back to showing everything, which is the safe direction. -->
+  <script>document.documentElement.classList.add('js');</script>
+  <title>Getting to know you — Aria</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#F1EDE3">
+  <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
+
+  <link rel="preload" href="../assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../css/fonts.css">
+
+  <link rel="stylesheet" href="../css/reset.css">
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/onboarding.css">
+</head>
+<body class="onboarding-body">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <div class="onboarding" data-onboarding>
+
+    <header class="onboarding__header">
+      <div class="onboarding__header-inner">
+        <a class="wordmark" href="../index.html" aria-label="Aria — home">
+          <span class="aria-mark" aria-hidden="true"></span>
+          aria
+        </a>
+
+        <p class="onboarding__saved" data-saved role="status" aria-live="polite"></p>
+
+        <button class="btn btn--ghost btn--sm" type="button" data-signout>Sign out</button>
+      </div>
+
+      <div class="progress" data-progress>
+        <span class="progress__bar"></span>
+        <span class="visually-hidden" data-progress-text></span>
+      </div>
+    </header>
+
+    <main class="onboarding__main" id="main">
+
+      <!-- Step 1 ------------------------------------------------------- -->
+      <section class="step" data-step="1" data-field="experience" data-select="one" tabindex="-1">
+        <p class="eyebrow step__eyebrow">Step 1 of 5</p>
+        <h1 class="step__question">How much of this have you done before?</h1>
+        <p class="step__aside">
+          Nothing here is a test, and nothing locks you in. It only helps Aria
+          pitch things at the right height.
+        </p>
+        <div class="option-list" data-options="experience" role="group"
+             aria-label="Your experience so far"></div>
+      </section>
+
+      <!-- Step 2 ------------------------------------------------------- -->
+      <section class="step" data-step="2" data-field="goals" data-select="many" tabindex="-1">
+        <p class="eyebrow step__eyebrow">Step 2 of 5</p>
+        <h1 class="step__question">What brought you here?</h1>
+        <p class="step__aside">
+          Pick as many as are true. People usually arrive with more than one
+          reason, and they change.
+        </p>
+        <div class="option-grid" data-options="goals" role="group"
+             aria-label="What brought you here"></div>
+      </section>
+
+      <!-- Step 3 ------------------------------------------------------- -->
+      <section class="step" data-step="3" data-field="interests" data-select="many"
+               data-grouped="true" tabindex="-1">
+        <p class="eyebrow step__eyebrow">Step 3 of 5</p>
+        <h1 class="step__question">Anything in here pull at you?</h1>
+        <p class="step__aside">
+          You do not need to know what these are yet. Curiosity counts as an
+          answer &mdash; so does &ldquo;not sure&rdquo;.
+        </p>
+        <div class="option-groups" data-options="interests" role="group"
+             aria-label="Fields you are curious about"></div>
+      </section>
+
+      <!-- Step 4 ------------------------------------------------------- -->
+      <section class="step" data-step="4" data-field="learning_preference" data-select="one" tabindex="-1">
+        <p class="eyebrow step__eyebrow">Step 4 of 5</p>
+        <h1 class="step__question">How do you like to be taught?</h1>
+        <p class="step__aside">
+          Some people need the idea before the exercise. Some need to break
+          something first. Both are fine.
+        </p>
+        <div class="option-list" data-options="learningPreference" role="group"
+             aria-label="How you like to be taught"></div>
+      </section>
+
+      <!-- Step 5 ------------------------------------------------------- -->
+      <section class="step" data-step="5" data-field="primary_field" data-select="one" tabindex="-1">
+        <p class="eyebrow step__eyebrow">Step 5 of 5</p>
+        <h1 class="step__question">Heading anywhere in particular?</h1>
+        <p class="step__aside">
+          Just where you are pointed today. Choosing before exploring would be a
+          little ridiculous, so &ldquo;still exploring&rdquo; is a real answer.
+        </p>
+        <div class="option-grid" data-options="primaryField" role="group"
+             aria-label="Your direction for now"></div>
+      </section>
+
+      <p class="notice onboarding__notice" data-notice hidden>
+        <span class="notice__mark" aria-hidden="true"></span>
+        <span data-notice-text></span>
+      </p>
+
+    </main>
+
+    <footer class="onboarding__footer">
+      <div class="onboarding__footer-inner">
+        <button class="btn btn--ghost" type="button" data-back>Back</button>
+        <p class="onboarding__hint" data-hint></p>
+        <button class="btn btn--primary" type="button" data-next>Continue</button>
+      </div>
+    </footer>
+
+  </div>
+
+  <script src="../js/session.js"></script>
+  <script src="../js/onboarding.js"></script>
+</body>
+</html>
